@@ -2,13 +2,13 @@ package cn.kennylee.banyan.samples.excel.parser;
 
 import cn.idev.excel.FastExcel;
 import cn.idev.excel.annotation.ExcelProperty;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 import org.junit.jupiter.api.AfterEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -93,6 +93,12 @@ abstract class AbstractParseSampleTest {
         }
     }
 
+    /**
+     * 生成无表头的订单行，按 A/B/C 列顺序排列。
+     *
+     * @param count 数量
+     * @return 无表头行
+     */
     protected static List<List<Object>> rawRows(int count) {
         List<List<Object>> rows = new ArrayList<>();
         for (int i = 1; i <= count; i++) {
@@ -101,12 +107,23 @@ abstract class AbstractParseSampleTest {
         return rows;
     }
 
+    /**
+     * 把无表头行写成 xlsx 上传文件。
+     *
+     * @param rows 无表头行
+     * @return 上传文件
+     */
     protected MockMultipartFile rawXlsxFile(List<List<Object>> rows) {
         File file = tempFile(".xlsx");
         FastExcel.write(file).sheet("数据").doWrite(rows);
         return multipart(file, XLSX);
     }
 
+    /**
+     * 生成含整行空行的无表头 xlsx 上传文件，用于验证空行跳过。
+     *
+     * @return 上传文件
+     */
     protected MockMultipartFile rawXlsxWithEmptyRows() {
         File file = tempFile(".xlsx");
         try (Workbook workbook = new XSSFWorkbook(); FileOutputStream out = new FileOutputStream(file)) {
