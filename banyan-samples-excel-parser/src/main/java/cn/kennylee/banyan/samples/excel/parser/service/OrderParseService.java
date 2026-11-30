@@ -1,6 +1,7 @@
 package cn.kennylee.banyan.samples.excel.parser.service;
 
 import cn.kennylee.banyan.excel.parser.ExcelCells;
+import cn.kennylee.banyan.excel.parser.ExcelParserBuilder;
 import cn.kennylee.banyan.excel.parser.ParseResult;
 import cn.kennylee.banyan.excel.parser.ReadBatch;
 import cn.kennylee.banyan.excel.parser.RowError;
@@ -30,6 +31,15 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 @Service
 public class OrderParseService {
+
+    /** 列号：订单号。 */
+    private static final String COL_ORDER_NO = "A";
+
+    /** 列号：手机号。 */
+    private static final String COL_MOBILE = "B";
+
+    /** 列号：金额。 */
+    private static final String COL_AMOUNT = "C";
 
     /**
      * 流式读取并返回成功行与失败行。
@@ -117,9 +127,7 @@ public class OrderParseService {
      * @return 无表头解析响应
      */
     public RawParseResponse parseRaw(InputStream source) {
-        List<Map<String, Object>> raw = new ArrayList<>();
-        ParseResult result = FastExcelParsers.rawXlsx().read(source, batch -> raw.addAll(batch.rows()));
-        return toRawResponse(result, raw);
+        return parseRawWithLimit(source, ExcelParserBuilder.UNLIMITED);
     }
 
     /**
@@ -140,9 +148,9 @@ public class OrderParseService {
     private static RawParseResponse toRawResponse(ParseResult result, List<Map<String, Object>> raw) {
         List<RawOrderView> rows = raw.stream()
             .map(row -> new RawOrderView(
-                ExcelCells.as(row, "A", String.class),
-                ExcelCells.as(row, "B", String.class),
-                ExcelCells.as(row, "C", BigDecimal.class)))
+                ExcelCells.as(row, COL_ORDER_NO, String.class),
+                ExcelCells.as(row, COL_MOBILE, String.class),
+                ExcelCells.as(row, COL_AMOUNT, BigDecimal.class)))
             .toList();
         return new RawParseResponse(result.totalRows(), result.truncated(), rows);
     }

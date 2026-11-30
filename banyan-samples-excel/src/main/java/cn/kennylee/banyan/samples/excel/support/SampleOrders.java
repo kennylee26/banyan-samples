@@ -17,6 +17,18 @@ import java.util.Map;
  */
 public final class SampleOrders {
 
+    /** 列号：订单号。 */
+    private static final String COL_ORDER_NO = "A";
+
+    /** 列号：客户。 */
+    private static final String COL_CUSTOMER = "B";
+
+    /** 列号：金额。 */
+    private static final String COL_AMOUNT = "C";
+
+    /** 列号：状态。 */
+    private static final String COL_STATUS = "D";
+
     private SampleOrders() {
     }
 
@@ -48,10 +60,10 @@ public final class SampleOrders {
         List<Map<String, Object>> rows = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
             Map<String, Object> row = new LinkedHashMap<>();
-            row.put("A", String.format(Locale.ROOT, "ORD-%05d", i + 1));
-            row.put("B", "客户" + (i % 10));
-            row.put("C", BigDecimal.valueOf(100L + i));
-            row.put("D", i % 2 == 0 ? "PAID" : "PENDING");
+            row.put(COL_ORDER_NO, String.format(Locale.ROOT, "ORD-%05d", i + 1));
+            row.put(COL_CUSTOMER, "客户" + (i % 10));
+            row.put(COL_AMOUNT, BigDecimal.valueOf(100L + i));
+            row.put(COL_STATUS, i % 2 == 0 ? "PAID" : "PENDING");
             rows.add(row);
         }
         return rows;
