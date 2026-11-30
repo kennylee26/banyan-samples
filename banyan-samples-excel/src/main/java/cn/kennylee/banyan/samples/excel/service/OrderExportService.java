@@ -8,6 +8,8 @@ import cn.kennylee.banyan.samples.excel.model.OrderRow;
 import cn.kennylee.banyan.samples.excel.source.GeneratedOrderSource;
 import cn.kennylee.banyan.samples.excel.source.OrderBatchSource;
 import cn.kennylee.banyan.samples.excel.source.OrderCursorSource;
+import cn.kennylee.banyan.samples.excel.source.RawOrderSource;
+import cn.kennylee.banyan.samples.excel.support.SampleOrders;
 import org.springframework.stereotype.Service;
 
 import java.io.InputStream;
@@ -121,5 +123,28 @@ public class OrderExportService {
      */
     public ExcelExportResult exportWithCustomWriter(List<OrderRow> rows, ExcelRowWriter<OrderRow> writer) {
         return ExcelExporterBuilder.of(new OrderBatchSource(rows), writer, OrderRow.class).export();
+    }
+
+    /**
+     * 按列号无表头导出，不写任何表头。
+     *
+     * @param rows 导出条数
+     * @return 导出结果
+     */
+    public ExcelExportResult exportRaw(int rows) {
+        return FastExcelExporters.rawXlsx(new RawOrderSource(SampleOrders.raw(rows))).export();
+    }
+
+    /**
+     * 按列号无表头导出，并在每个 sheet 前置留空。
+     *
+     * @param rows     导出条数
+     * @param skipRows 前置留空行数
+     * @return 导出结果
+     */
+    public ExcelExportResult exportRawWithSkip(int rows, int skipRows) {
+        return FastExcelExporters.rawXlsx(new RawOrderSource(SampleOrders.raw(rows)))
+            .skipRows(skipRows)
+            .export();
     }
 }

@@ -3,6 +3,9 @@ package cn.kennylee.banyan.samples.excel;
 import cn.idev.excel.FastExcel;
 import cn.idev.excel.read.listener.PageReadListener;
 import cn.kennylee.banyan.samples.excel.model.OrderRow;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
@@ -49,6 +52,29 @@ final class ExcelTestSupport {
                 .doReadSync();
         }
         return rows;
+    }
+
+    static String cellString(File file, int rowIndex, int colIndex) throws Exception {
+        try (Workbook workbook = new XSSFWorkbook(file)) {
+            Row row = workbook.getSheetAt(0).getRow(rowIndex);
+            if (row == null) {
+                return null;
+            }
+            Cell cell = row.getCell(colIndex);
+            if (cell == null) {
+                return null;
+            }
+            if (cell.getCellType() == CellType.NUMERIC) {
+                return String.valueOf(cell.getNumericCellValue());
+            }
+            return cell.getStringCellValue();
+        }
+    }
+
+    static int physicalRowCount(File file) throws Exception {
+        try (Workbook workbook = new XSSFWorkbook(file)) {
+            return workbook.getSheetAt(0).getLastRowNum() + 1;
+        }
     }
 
 }

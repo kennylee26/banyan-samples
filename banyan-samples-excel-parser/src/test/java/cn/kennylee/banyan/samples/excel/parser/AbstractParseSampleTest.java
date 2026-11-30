@@ -2,6 +2,10 @@ package cn.kennylee.banyan.samples.excel.parser;
 
 import cn.idev.excel.FastExcel;
 import cn.idev.excel.annotation.ExcelProperty;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -13,6 +17,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -86,6 +91,41 @@ abstract class AbstractParseSampleTest {
         } catch (IOException e) {
             throw new IllegalStateException("创建临时文件失败", e);
         }
+    }
+
+    protected static List<List<Object>> rawRows(int count) {
+        List<List<Object>> rows = new ArrayList<>();
+        for (int i = 1; i <= count; i++) {
+            rows.add(List.of("ORD-" + i, String.format(Locale.ROOT, "1380000%04d", i), 10.50d));
+        }
+        return rows;
+    }
+
+    protected MockMultipartFile rawXlsxFile(List<List<Object>> rows) {
+        File file = tempFile(".xlsx");
+        FastExcel.write(file).sheet("数据").doWrite(rows);
+        return multipart(file, XLSX);
+    }
+
+    protected MockMultipartFile rawXlsxWithEmptyRows() {
+        File file = tempFile(".xlsx");
+        try (Workbook workbook = new XSSFWorkbook(); FileOutputStream out = new FileOutputStream(file)) {
+            Sheet sheet = workbook.createSheet();
+            Row first = sheet.createRow(0);
+            first.createCell(0).setCellValue("ORD-1");
+            first.createCell(1).setCellValue("13800000001");
+            first.createCell(2).setCellValue(10.50d);
+            sheet.createRow(1);
+            sheet.createRow(2);
+            Row last = sheet.createRow(3);
+            last.createCell(0).setCellValue("ORD-2");
+            last.createCell(1).setCellValue("13800000002");
+            last.createCell(2).setCellValue(9.90d);
+            workbook.write(out);
+        } catch (IOException e) {
+            throw new IllegalStateException("写入无表头夹具失败", e);
+        }
+        return multipart(file, XLSX);
     }
 
     /**

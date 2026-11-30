@@ -2,6 +2,7 @@ package cn.kennylee.banyan.samples.excel.parser.controller;
 
 import cn.kennylee.banyan.samples.excel.parser.model.BatchSaveResponse;
 import cn.kennylee.banyan.samples.excel.parser.model.ParseResponse;
+import cn.kennylee.banyan.samples.excel.parser.model.RawParseResponse;
 import cn.kennylee.banyan.samples.excel.parser.service.OrderParseService;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -102,6 +103,36 @@ public class OrderParseController {
     public ParseResponse unordered(@RequestParam("file") MultipartFile file) throws IOException {
         try (InputStream source = file.getInputStream()) {
             return service.parseUnordered(source);
+        }
+    }
+
+    /**
+     * 无表头按列号读取，按 A/B/C 列取具体类型。
+     *
+     * @param file 上传文件
+     * @return 无表头解析响应
+     * @throws IOException 读取上传流失败
+     */
+    @PostMapping("/raw")
+    public RawParseResponse raw(@RequestParam("file") MultipartFile file) throws IOException {
+        try (InputStream source = file.getInputStream()) {
+            return service.parseRaw(source);
+        }
+    }
+
+    /**
+     * 无表头按列号读取并限制最大行数。
+     *
+     * @param file    上传文件
+     * @param maxRows 最大行数
+     * @return 无表头解析响应
+     * @throws IOException 读取上传流失败
+     */
+    @PostMapping("/raw-limit")
+    public RawParseResponse rawLimit(@RequestParam("file") MultipartFile file,
+                                     @RequestParam(value = "maxRows", defaultValue = "2") int maxRows) throws IOException {
+        try (InputStream source = file.getInputStream()) {
+            return service.parseRawWithLimit(source, maxRows);
         }
     }
 }

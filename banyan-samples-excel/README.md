@@ -15,6 +15,8 @@
 | `GET /export/custom` | 用纯 JDK 写入器演示公共契约（不依赖 FastExcel 写出） |
 | `GET /export/large` | 大数据量导出：按需生成数据、不驻留全量，自动分 sheet |
 | `GET /export/fail` | 写出失败时抛 `BanyanException` 并清理临时文件，HTTP 返回 500 |
+| `GET /export/raw` | 按列号无表头写出，key 为大写列名、不写表头 |
+| `GET /export/raw-skip` | 按列号写出并跳过前置行，数据从第 N+1 行开始 |
 
 另外 `BatchSourceSampleTest` 直接验证「库按批次大小逐批取数」（库内部行为，不经过 HTTP）。
 
@@ -49,6 +51,8 @@ curl -OJ 'http://localhost:18768/export/cursor?rows=100'
 curl -OJ 'http://localhost:18768/export/limit?rows=100&maxRecords=40'
 curl -OJ 'http://localhost:18768/export/custom?rows=10'
 curl -OJ 'http://localhost:18768/export/large?rows=5000000'
+curl -OJ 'http://localhost:18768/export/raw?rows=10'
+curl -OJ 'http://localhost:18768/export/raw-skip?rows=5&skipRows=1'
 curl -s -o /dev/null -w '%{http_code}\n' 'http://localhost:18768/export/fail'
 ```
 
@@ -121,9 +125,9 @@ curl -sI 'http://localhost:18768/export/limit?rows=100&maxRecords=40' | grep -i 
 | `controller` | HTTP 导出端点，同步导出后写回下载响应 |
 | `service` | 把各导出场景收敛成方法 |
 | `model` | `OrderRow` 导出行（`@ExcelProperty` 列定义） |
-| `source` | `BatchSource` 的两种实现：页码分页与游标分页 |
+| `source` | `BatchSource` 的三种实现：页码分页、游标分页与按列号数据源 |
 | `writer` | 自定义行写入器：纯 JDK 成功写出与失败写出 |
-| `support` | 示例订单数据 |
+| `support` | 示例订单数据（含按列号 Map 形态） |
 
 ## 测试用例索引
 
@@ -136,6 +140,7 @@ curl -sI 'http://localhost:18768/export/limit?rows=100&maxRecords=40' | grep -i 
 | `BatchSourceSampleTest` | 库按批次大小逐批取数（直接验证） |
 | `LargeEndpointSampleTest` | `/export/large` 行数响应头与导出数据完整 |
 | `ExportFailureSampleTest` | 写出失败抛 `BanyanException` 并清理临时文件（直接验证） |
+| `RawExportSampleTest` | `/export/raw` 无表头按列号写出、`/export/raw-skip` 跳过前置行 |
 | `LargeVolumeProbe` | 500 万行导出（手动执行，默认不进常规套件） |
 
 所有 HTTP 用例使用 `@SpringBootTest` + `MockMvc`，读取导出数据用 FastExcel、统计 sheet 元数据用 POI（均由实现模块传递引入），不依赖外部服务。

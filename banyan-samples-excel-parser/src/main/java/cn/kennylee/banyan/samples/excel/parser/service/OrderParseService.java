@@ -1,5 +1,6 @@
 package cn.kennylee.banyan.samples.excel.parser.service;
 
+import cn.kennylee.banyan.excel.parser.ExcelCells;
 import cn.kennylee.banyan.excel.parser.ParseResult;
 import cn.kennylee.banyan.excel.parser.ReadBatch;
 import cn.kennylee.banyan.excel.parser.RowError;
@@ -8,13 +9,17 @@ import cn.kennylee.banyan.samples.excel.parser.handler.InMemorySaveHandler;
 import cn.kennylee.banyan.samples.excel.parser.model.BatchSaveResponse;
 import cn.kennylee.banyan.samples.excel.parser.model.OrderRow;
 import cn.kennylee.banyan.samples.excel.parser.model.ParseResponse;
+import cn.kennylee.banyan.samples.excel.parser.model.RawOrderView;
+import cn.kennylee.banyan.samples.excel.parser.model.RawParseResponse;
 import cn.kennylee.banyan.samples.excel.parser.model.RowErrorView;
 import org.springframework.stereotype.Service;
 
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -103,6 +108,43 @@ public class OrderParseService {
             .flatMap(batch -> batch.rows().stream())
             .toList();
         return toResponse(result, rows);
+    }
+
+    /**
+     * 无表头按列号读取，并按列字母取具体类型。
+     *
+     * @param source 上传流
+     * @return 无表头解析响应
+     */
+    public RawParseResponse parseRaw(InputStream source) {
+        List<Map<String, Object>> raw = new ArrayList<>();
+        ParseResult result = FastExcelParsers.rawXlsx().read(source, batch -> raw.addAll(batch.rows()));
+        return toRawResponse(result, raw);
+    }
+
+    /**
+     * 无表头按列号读取并限制最大行数。
+     *
+     * @param source  上传流
+     * @param maxRows 最大行数
+     * @return 无表头解析响应
+     */
+    public RawParseResponse parseRawWithLimit(InputStream source, int maxRows) {
+        List<Map<String, Object>> raw = new ArrayList<>();
+        ParseResult result = FastExcelParsers.rawXlsx()
+            .maxRows(maxRows)
+            .read(source, batch -> raw.addAll(batch.rows()));
+        return toRawResponse(result, raw);
+    }
+
+    private static RawParseResponse toRawResponse(ParseResult result, List<Map<String, Object>> raw) {
+        List<RawOrderView> rows = raw.stream()
+            .map(row -> new RawOrderView(
+                ExcelCells.as(row, "A", String.class),
+                ExcelCells.as(row, "B", String.class),
+                ExcelCells.as(row, "C", BigDecimal.class)))
+            .toList();
+        return new RawParseResponse(result.totalRows(), result.truncated(), rows);
     }
 
     private static ParseResponse toResponse(ParseResult result, List<OrderRow> rows) {

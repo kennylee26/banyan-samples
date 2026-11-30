@@ -192,6 +192,34 @@ public class OrderExportController {
         }
     }
 
+    /**
+     * 按列号无表头导出：不写表头，数据从第一行开始。
+     *
+     * @param rows     导出条数
+     * @param response HTTP 响应
+     * @throws IOException 写出失败
+     */
+    @GetMapping("/raw")
+    public void raw(@RequestParam(defaultValue = "10") int rows,
+                    HttpServletResponse response) throws IOException {
+        download(exportService.exportRaw(rows), "orders-raw.xlsx", XLSX, response);
+    }
+
+    /**
+     * 按列号无表头导出并跳过前置行；数据从第 N+1 行开始。
+     *
+     * @param rows     导出条数
+     * @param skipRows 前置留空行数
+     * @param response HTTP 响应
+     * @throws IOException 写出失败
+     */
+    @GetMapping("/raw-skip")
+    public void rawSkip(@RequestParam(defaultValue = "5") int rows,
+                        @RequestParam(defaultValue = "1") int skipRows,
+                        HttpServletResponse response) throws IOException {
+        download(exportService.exportRawWithSkip(rows, skipRows), "orders-raw-skip.xlsx", XLSX, response);
+    }
+
     private static void download(ExcelExportResult result, String fileName, MediaType mediaType,
                                  HttpServletResponse response) throws IOException {
         try {
