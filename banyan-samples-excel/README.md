@@ -125,7 +125,7 @@ curl -sI 'http://localhost:18768/export/limit?rows=100&maxRecords=40' | grep -i 
 | `controller` | HTTP 导出端点，同步导出后写回下载响应 |
 | `service` | 把各导出场景收敛成方法 |
 | `model` | `OrderRow` 导出行（`@ExcelProperty` 列定义） |
-| `source` | `BatchSource` 的三种实现：页码分页、游标分页与按列号数据源 |
+| `source` | `BatchSource` 的四种实现：页码分页、游标分页、按列号数据源与按需生成数据源 |
 | `writer` | 自定义行写入器：纯 JDK 成功写出与失败写出 |
 | `support` | 示例订单数据（含按列号 Map 形态） |
 

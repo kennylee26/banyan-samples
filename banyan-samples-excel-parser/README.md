@@ -67,7 +67,7 @@ curl -s -F 'file=@orders-raw.xlsx' 'http://localhost:18767/parse/raw-limit?maxRo
 | `ParseEndpointsSampleTest` | 五个接口各一个用例，另含失败行收集 |
 | `RawParseSampleTest` | `/parse/raw` 按列号读取与空行跳过、`/parse/raw-limit` 截断 |
 
-所有用例使用 `@SpringBootTest` + `MockMvc`，上传文件由测试内用 FastExcel 生成，结束后清理临时文件；不依赖外部服务。
+所有用例使用 `@SpringBootTest` + `MockMvc`，上传文件由测试内用 FastExcel 或 POI 生成（含整行空行夹具），结束后清理临时文件；不依赖外部服务。
 
 ## 测试
 
