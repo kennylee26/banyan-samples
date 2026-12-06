@@ -1,0 +1,7 @@
+# 服务端：只对外提供实现，不生成客户端。
+banyan:
+  remote:
+    client:
+      enabled: false                       # 服务端不需要调用端
+    server:
+      enabled: true                        # 开启 controller 自动生成

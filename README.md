@@ -14,11 +14,12 @@ Runnable examples and integration tests for [banyan](https://github.com/kennylee
 | [`banyan-samples-mvc/`](banyan-samples-mvc/README.md) | `banyan-spring-mvc` in action: ordered exception advices, replaceable error response and optional Jackson enhancements |
 | [`banyan-samples-excel/`](banyan-samples-excel/README.md) | `banyan-excel` in action: paginated batch export, templates, automatic sheet splitting, CSV, headerless column-letter export and `skipRows` |
 | [`banyan-samples-excel-parser/`](banyan-samples-excel-parser/README.md) | `banyan-excel-parser` in action: upload streaming parse, batch persistence, header aliases, max rows, unordered restore and headerless column-letter parse |
+| [`banyan-samples-remote/`](banyan-samples-remote/README.md) | `banyan-remote-feign` in action: automatic client registration, generated server controllers, validation and two naming modes |
 
 ## Conventions
 
 - Every module is a standalone Spring Boot app: examples under `src/main/java`, tests under `src/test/java`.
-- Most modules default `server.port` to `0` (random); modules that need a stable client URL use a fixed unusual port (18761–18768), overridable with `SERVER_PORT`.
+- Most modules default `server.port` to `0` (random); modules that need a stable client URL use a fixed unusual port (18761–18770), overridable with `SERVER_PORT`.
 - Broker addresses come from `${ENV_VAR:default}` placeholders in `application.yml`; no local address is hard-coded.
 - Tests prefer embedded infrastructure: `EmbeddedKafka` for Kafka, Testcontainers for RocketMQ. No external broker is required.
 

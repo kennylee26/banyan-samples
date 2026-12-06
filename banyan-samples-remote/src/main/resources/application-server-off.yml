@@ -1,0 +1,7 @@
+# 服务端关闭：用于验证注解 server = ENABLED 优先于 yaml。
+banyan:
+  remote:
+    client:
+      enabled: false                       # 关闭调用端，只验证服务端注解优先
+    server:
+      enabled: false                       # yaml 关闭，注解强制开启的接口仍然生成

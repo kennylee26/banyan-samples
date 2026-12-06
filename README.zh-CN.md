@@ -14,11 +14,12 @@
 | [`banyan-samples-mvc/`](banyan-samples-mvc/README.md) | `banyan-spring-mvc` 示例：分级异常 advice、可替换错误响应与可选 Jackson 增强 |
 | [`banyan-samples-excel/`](banyan-samples-excel/README.md) | `banyan-excel` 示例：分页批次导出、模板、自动分 sheet、CSV、按列号无表头导出与 `skipRows` |
 | [`banyan-samples-excel-parser/`](banyan-samples-excel-parser/README.md) | `banyan-excel-parser` 示例：上传流式解析、批量存库、表头别名、最大行数、无序还原与按列号无表头解析 |
+| [`banyan-samples-remote/`](banyan-samples-remote/README.md) | `banyan-remote-feign` 示例：客户端自动注册、服务端 controller 自动生成、校验与服务名两种模式 |
 
 ## 约定
 
 - 每个模块是可独立启动的 Spring Boot 应用：示例代码在 `src/main/java`，测试在 `src/test/java`。
-- 多数模块 `server.port` 默认 `0`（随机）；需要稳定客户端地址的模块使用固定偏门端口（18761–18768），可用 `SERVER_PORT` 覆盖。
+- 多数模块 `server.port` 默认 `0`（随机）；需要稳定客户端地址的模块使用固定偏门端口（18761–18770），可用 `SERVER_PORT` 覆盖。
 - 连接地址通过 `application.yml` 的 `${环境变量:默认值}` 占位符配置，不在代码或测试里写死。
 - 测试优先使用内嵌基础设施：Kafka 用 `EmbeddedKafka`，RocketMQ 用 Testcontainers，不依赖外部 broker。
 

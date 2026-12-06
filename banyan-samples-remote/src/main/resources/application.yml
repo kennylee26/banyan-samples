@@ -1,0 +1,21 @@
+server:
+  port: ${SERVER_PORT:18769}
+
+# banyan-remote-feign 配置。
+# 完整默认值与注释见 banyan-remote-feign 模块的 banyan-remote-feign.yml。
+# 本样例用 spring.profiles.active 切换调用端与服务端：server / consumer / server-off，见 README。
+banyan:
+  remote:
+    enabled: true                          # 总开关，默认 true
+    auto-name: false                       # name 必填模式，默认 false
+    service-name-depth: 4                  # 截取段数，仅 auto-name=true 时生效，默认 4
+    services: {}                           # 按服务覆盖名称与地址，默认空
+    client:
+      enabled: true                        # 调用端开关，默认 true
+      base-packages:                       # 调用端扫描包，默认取启动类所在包
+        - cn.kennylee.banyan.samples.remote.api
+    server:
+      enabled: false                       # 服务端开关，默认 false
+      base-packages:                       # 服务端扫描包，默认取启动类所在包
+        - cn.kennylee.banyan.samples.remote.api
+        - cn.kennylee.banyan.samples.remote.provider

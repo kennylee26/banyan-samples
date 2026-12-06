@@ -26,6 +26,7 @@
         <module>banyan-samples-mvc</module>
         <module>banyan-samples-excel</module>
         <module>banyan-samples-excel-parser</module>
+        <module>banyan-samples-remote</module>
     </modules>
 
     <properties>

@@ -1,0 +1,7 @@
+# 调用端：只注册客户端，不生成 controller。
+banyan:
+  remote:
+    client:
+      enabled: true                        # 注册 @RemoteClient 客户端
+    server:
+      enabled: false                       # 调用端不对外提供接口
