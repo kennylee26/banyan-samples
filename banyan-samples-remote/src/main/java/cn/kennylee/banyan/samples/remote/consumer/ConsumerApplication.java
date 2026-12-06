@@ -12,8 +12,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * @since 0.1.0
  */
 @SpringBootApplication(scanBasePackages = {
-        "cn.kennylee.banyan.samples.remote.consumer",
-        "cn.kennylee.banyan.samples.remote.api"
+    "cn.kennylee.banyan.samples.remote.consumer",
+    "cn.kennylee.banyan.samples.remote.api"
 })
 public class ConsumerApplication {
 

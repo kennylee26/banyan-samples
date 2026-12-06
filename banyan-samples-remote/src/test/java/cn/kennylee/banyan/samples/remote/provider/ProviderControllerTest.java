@@ -19,8 +19,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @since 0.1.0
  */
 @SpringBootTest(classes = ProviderApplication.class,
-        webEnvironment = SpringBootTest.WebEnvironment.MOCK,
-        properties = "spring.profiles.active=server")
+    webEnvironment = SpringBootTest.WebEnvironment.MOCK,
+    properties = "spring.profiles.active=server")
 @AutoConfigureMockMvc
 class ProviderControllerTest {
 
