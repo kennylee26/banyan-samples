@@ -33,6 +33,8 @@
         <java.version>17</java.version>
         <banyan.version>0.1.0-SNAPSHOT</banyan.version>
         <spring-cloud-openfeign.version>4.2.0</spring-cloud-openfeign.version>
+        <feign.version>13.5</feign.version>
+        <okhttp.version>4.12.0</okhttp.version>
         <rocketmq-spring.version>2.2.3</rocketmq-spring.version>
     </properties>
 </project>

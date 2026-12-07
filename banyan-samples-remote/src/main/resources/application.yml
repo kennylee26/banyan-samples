@@ -10,6 +10,10 @@ banyan:
     auto-name: false                       # name 必填模式，默认 false
     service-name-depth: 4                  # 截取段数，仅 auto-name=true 时生效，默认 4
     services: {}                           # 按服务覆盖名称与地址，默认空
+    connect-timeout: 10000                 # 连接超时，毫秒，默认 10000
+    read-timeout: 60000                    # 读取超时，毫秒，默认 60000
+    connection-pool: none                  # 全局默认连接池，默认 none；可选 http-client5 / okhttp
+    pools: {}                              # 按名字定义连接池，默认空；属性见 starter 的 banyan-remote-feign.yml
     client:
       enabled: true                        # 调用端开关，默认 true
       base-packages:                       # 调用端扫描包，默认取启动类所在包

@@ -9,6 +9,8 @@
 - **校验注解沿用**：校验规则写在接口参数上，实现类不重复标注；请求不合法时返回 400，客户端收到 `FeignException`。
 - **服务名两种模式**：手动模式必须填写 `name`，缺失时启动失败；自动模式按包名截取，并支持按服务覆盖。
 - **注解优先**：注解里的 `name` 优先于自动截取；`client` / `server` 三态开关优先于 yaml。
+- **超时**：注解的 `connectTimeout` / `readTimeout` 优先于全局配置；未填写时按全局配置取值。
+- **连接池**：支持 HttpClient 5 与 OkHttp 两种实现，按名字定义、按接口引用；不同接口可用不同的池，同名池共用，单个接口可显式关闭。
 
 ## 二、启动
 
@@ -44,6 +46,10 @@ mvn -pl banyan-samples-remote spring-boot:run \
 | `banyan.remote.client.base-packages` | `...samples.remote.api` | 调用端扫描包，默认取启动类所在包 |
 | `banyan.remote.server.enabled` | `false`（由 profile 调整） | 服务端开关，默认 `false` |
 | `banyan.remote.server.base-packages` | `...api`、`...provider` | 服务端扫描包，默认取启动类所在包 |
+| `banyan.remote.connect-timeout` | `10000` | 连接超时，毫秒，默认 `10000` |
+| `banyan.remote.read-timeout` | `60000` | 读取超时，毫秒，默认 `60000` |
+| `banyan.remote.connection-pool` | `none` | 全局默认连接池，默认 `none` |
+| `banyan.remote.pools` | `{}` | 按名字定义连接池，默认空 |
 
 profile：
 
@@ -63,6 +69,7 @@ profile：
 | `ProviderForcedServerTest` | yaml 关闭服务端时，注解 `server = ENABLED` 仍生成映射；未强制开启的接口返回 404 |
 | `ConsumerEndToEndTest` | 真实启动服务端，客户端调用成功；校验通过；校验失败时客户端收到 400 |
 | `ConsumerNameModesTest` | 手动模式缺 `name` 启动失败；自动模式按包名截取；按服务覆盖；注解优先；`client = ENABLED` 优先于 yaml |
+| `ConsumerTimeoutAndPoolTest` | 注解超时覆盖全局；全局超时生效；默认不使用连接池；HttpClient 5 与 OkHttp 各自复用连接；不同池隔离、同名池共用；单个接口关闭连接池；共池接口各自遵循超时；池名未定义与属性不匹配时启动失败 |
 
 ## 五、测试
 
@@ -76,4 +83,4 @@ mvn -pl banyan-samples-remote test
 (cd ../../banyan-starter && mvn clean install -DskipTests)
 ```
 
-所有用例在模块内完成，不依赖外部服务；`ConsumerEndToEndTest` 会在随机端口内嵌启动服务端应用。
+所有用例在模块内完成，不依赖外部服务；`ConsumerEndToEndTest` 会在随机端口内嵌启动服务端应用。连接池样例需要在 classpath 中同时具备 HttpClient 5 与 OkHttp，模块的 `pom.xml` 已显式引入这两组依赖（starter 侧为 `optional`，不传递）。
