@@ -94,12 +94,15 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
     /** 自定义策略跑通成功路径：只试一次。 */
     @Test
     void customStrategySucceedsOnFirstAttempt() {
+        // given
         SimpleLoopStrategy strategy = new SimpleLoopStrategy();
         ThirdPartyClient client = strategyClient(strategy, RetrySettings.defaults());
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.get("/fake/orders"), JsonNode.class);
 
+        // then
         assertThat(result.getData().path("orderNo").asText()).isEqualTo("X1");
         assertThat(strategy.executions.get()).isEqualTo(1);
         assertThat(strategy.waits).isEmpty();
@@ -108,6 +111,7 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
     /** 自定义策略跑通重试：可重试类别下重试到成功。 */
     @Test
     void customStrategyRetriesUntilSuccess() {
+        // given
         SimpleLoopStrategy strategy = new SimpleLoopStrategy();
         // 慢响应第一次超时，重试时放宽超时
         ThirdPartyClient client = successByCodeBuilder("fake")
@@ -118,12 +122,14 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
                 .responseDecoder((view, shape, codec) -> view.json().path("data"))
                 .build();
 
+        // when
         // 第一次超时（150ms），第二次放宽到 5 秒
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/slow").query("delayMillis", 400)
                                 .timeout(Duration.ofMillis(100)), JsonNode.class))
                 .isInstanceOf(ThirdPartyException.class);
 
+        // then
         // 自定义策略按判定重试了 3 次
         assertThat(strategy.waits).hasSize(2);
         assertThat(strategy.waits.get(0)).isEqualTo(Duration.ofMillis(5));
@@ -132,6 +138,7 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
     /** 自定义策略跑通令牌失效重试。 */
     @Test
     void customStrategyHandlesTokenRefresh() {
+        // given
         SimpleLoopStrategy strategy = new SimpleLoopStrategy();
         AtomicInteger tokenFetches = new AtomicInteger();
         AtomicInteger evictCalls = new AtomicInteger();
@@ -153,9 +160,11 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
                 .responseDecoder((view, shape, codec) -> view.json().path("data"))
                 .build();
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.get("/fake/protected"), JsonNode.class);
 
+        // then
         assertThat(result.getSnapshot().getAttempts()).isEqualTo(2);
         assertThat(result.getSnapshot().getAuthRetries()).isEqualTo(1);
         assertThat(evictCalls.get()).isEqualTo(1);
@@ -166,20 +175,24 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
     /** 自定义策略不重试业务失败。 */
     @Test
     void customStrategyDoesNotRetryBusinessFailure() {
+        // given
         SimpleLoopStrategy strategy = new SimpleLoopStrategy();
         ThirdPartyClient client = strategyClient(strategy,
                 RetrySettings.defaults().maxAttempts(3));
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/biz-fail"), JsonNode.class))
                 .isInstanceOf(ThirdPartyException.class);
 
+        // then
         assertThat(strategy.waits).isEmpty();
     }
 
     /** 自定义策略下快照记录每次尝试。 */
     @Test
     void customStrategyRecordsAttempts() {
+        // given
         SimpleLoopStrategy strategy = new SimpleLoopStrategy();
         ThirdPartyClient client = successByCodeBuilder("fake")
                 .retryStrategy(strategy)
@@ -188,6 +201,7 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
                         .retryOn(Set.of(FailureCategory.HTTP_STATUS)))
                 .build();
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/server-fail"), JsonNode.class))
                 .isInstanceOf(ThirdPartyException.class)
@@ -202,6 +216,7 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
     /** 自定义策略下降级仍由流程处理。 */
     @Test
     void fallbackStillProvidedByPipeline() {
+        // given
         SimpleLoopStrategy strategy = new SimpleLoopStrategy();
         ThirdPartyClient client = successByCodeBuilder("fake")
                 .retryStrategy(strategy)
@@ -211,9 +226,11 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
                 .fallback(ctx -> "degraded")
                 .build();
 
+        // when
         ExchangeResult<String> result = client.execute(
                 HttpRequestSpec.get("/fake/server-fail"), String.class);
 
+        // then
         assertThat(result.isDegraded()).isTrue();
         assertThat(result.getData()).isEqualTo("degraded");
         assertThat(result.getSnapshot().getAttempts()).isEqualTo(2);
@@ -222,6 +239,7 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
     /** 自定义策略下日志仍由流程输出。 */
     @Test
     void loggingStillProvidedByPipeline() {
+        // given
         SimpleLoopStrategy strategy = new SimpleLoopStrategy();
         cn.kennylee.banyan.samples.thirdparty.support.CollectingLogger logger =
                 new cn.kennylee.banyan.samples.thirdparty.support.CollectingLogger();
@@ -231,20 +249,24 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
                 .responseDecoder((view, shape, codec) -> view.json().path("data"))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/fake/orders"), JsonNode.class);
 
+        // then
         assertThat(logger.has(org.slf4j.event.Level.INFO, "摘要")).isTrue();
     }
 
     /** 流程侧硬上限对失控策略生效。 */
     @Test
     void hardLimitStopsRunawayStrategy() {
+        // given
         RunawayStrategy strategy = new RunawayStrategy();
         ThirdPartyClient client = successByCodeBuilder("fake")
                 .retryStrategy(strategy)
                 .retry(RetrySettings.defaults().maxAttempts(2).maxAuthRetries(1))
                 .build();
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/server-fail"), JsonNode.class))
                 .isInstanceOf(ThirdPartyException.class)
@@ -253,6 +275,7 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
                     assertThat(exception.isRetryable()).isFalse();
                 });
 
+        // then
         // 硬上限 = 普通预算 2 + 令牌预算 1 + 1 = 4
         assertThat(strategy.attempts.get()).isLessThanOrEqualTo(4);
     }
@@ -260,12 +283,14 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
     /** 硬上限的异常标记不可重试。 */
     @Test
     void hardLimitExceptionIsNotRetryable() {
+        // given
         RunawayStrategy strategy = new RunawayStrategy();
         ThirdPartyClient client = successByCodeBuilder("fake")
                 .retryStrategy(strategy)
                 .retry(RetrySettings.defaults().maxAttempts(1).maxAuthRetries(0))
                 .build();
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/server-fail"), JsonNode.class))
                 .isInstanceOf(ThirdPartyException.class)
@@ -275,6 +300,7 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
     /** 策略拿到的重试设置与客户端配置一致。 */
     @Test
     void strategySeesConfiguredSettings() {
+        // given
         SimpleLoopStrategy strategy = new SimpleLoopStrategy();
         RetrySettings[] seen = new RetrySettings[1];
 
@@ -288,8 +314,10 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
                 .responseDecoder((view, shape, codec) -> view.json().path("data"))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/fake/orders"), JsonNode.class);
 
+        // then
         assertThat(seen[0].getMaxAttempts()).isEqualTo(5);
         assertThat(seen[0].getMaxAuthRetries()).isEqualTo(3);
     }
@@ -297,6 +325,7 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
     /** 策略拿到的硬上限等于普通预算加令牌失效预算加一。 */
     @Test
     void strategySeesCorrectHardLimit() {
+        // given
         int[] hardLimit = new int[1];
         RetryStrategy<Object> inspecting = operation -> {
             hardLimit[0] = operation.hardLimit();
@@ -308,14 +337,17 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
                 .responseDecoder((view, shape, codec) -> view.json().path("data"))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/fake/orders"), JsonNode.class);
 
+        // then
         assertThat(hardLimit[0]).isEqualTo(3 + 2 + 1);
     }
 
     /** 策略拿到的判定要求失效令牌（令牌失效场景）。 */
     @Test
     void strategySeesTokenEvictionDecision() {
+        // given
         List<RetryDecision> decisions = new ArrayList<>();
         RetryStrategy<Object> inspecting = operation -> {
             try {
@@ -339,8 +371,10 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
                 .responseDecoder((view, shape, codec) -> view.json().path("data"))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/fake/protected"), JsonNode.class);
 
+        // then
         assertThat(decisions).hasSize(1);
         assertThat(decisions.get(0).isRetry()).isTrue();
         assertThat(decisions.get(0).isEvictToken()).isTrue();
@@ -349,12 +383,14 @@ class CustomRetryStrategyTest extends AbstractEndToEndTest {
     /** 自定义策略不引入第三方重试库。 */
     @Test
     void customStrategyUsesNoThirdPartyRetryLibrary() {
+        // given
         List<String> fieldTypes = java.util.Arrays.stream(
                         SimpleLoopStrategy.class.getDeclaredFields())
                 .map(java.lang.reflect.Field::getType)
                 .map(Class::getName)
                 .toList();
 
+        // then
         assertThat(fieldTypes).noneMatch(name -> name.startsWith("com.github.rholder")
                 || name.startsWith("org.springframework.retry")
                 || name.startsWith("io.github.resilience4j"));

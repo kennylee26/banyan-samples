@@ -41,7 +41,9 @@ class AutoConfigurationTest {
     /** 正常加载：五个默认 bean 可用。 */
     @Test
     void normalLoadRegistersDefaultBeans() {
+        // when
         runner.run(context -> {
+            // then
             assertThat(context).hasNotFailed();
             assertThat(context).hasSingleBean(ExchangeTransport.class);
             assertThat(context).hasSingleBean(RetryStrategy.class);
@@ -54,7 +56,9 @@ class AutoConfigurationTest {
     /** 默认 bean 是核心模块的实现。 */
     @Test
     void defaultBeansAreCoreImplementations() {
+        // when
         runner.run(context -> {
+            // then
             assertThat(context.getBean(ExchangeTransport.class))
                     .isInstanceOf(JdkHttpClientTransport.class);
             assertThat(context.getBean(ExchangeLogger.class))
@@ -65,8 +69,10 @@ class AutoConfigurationTest {
     /** 总开关关闭：本模块 bean 不存在，应用正常启动。 */
     @Test
     void disabledSwitchRegistersNoBeans() {
+        // when
         runner.withPropertyValues("banyan.thirdparty.enabled=false")
                 .run(context -> {
+                    // then
                     assertThat(context).hasNotFailed();
                     assertThat(context).doesNotHaveBean(ExchangeTransport.class);
                     assertThat(context).doesNotHaveBean(RetryStrategy.class);
@@ -79,7 +85,9 @@ class AutoConfigurationTest {
     /** 自定义传输 bean 覆盖默认。 */
     @Test
     void customTransportBeanWins() {
+        // when
         runner.withUserConfiguration(CustomTransportConfig.class).run(context -> {
+            // then
             assertThat(context).hasSingleBean(ExchangeTransport.class);
             assertThat(context.getBean(ExchangeTransport.class))
                     .isSameAs(CustomTransportConfig.TRANSPORT);
@@ -89,7 +97,9 @@ class AutoConfigurationTest {
     /** 自定义重试策略 bean 覆盖默认。 */
     @Test
     void customRetryStrategyBeanWins() {
+        // when
         runner.withUserConfiguration(CustomRetryStrategyConfig.class).run(context -> {
+            // then
             assertThat(context).hasSingleBean(RetryStrategy.class);
             assertThat(context.getBean(RetryStrategy.class))
                     .isSameAs(CustomRetryStrategyConfig.STRATEGY);
@@ -99,7 +109,9 @@ class AutoConfigurationTest {
     /** 自定义 JSON 编解码 bean 覆盖默认。 */
     @Test
     void customJsonCodecBeanWins() {
+        // when
         runner.withUserConfiguration(CustomJsonCodecConfig.class).run(context -> {
+            // then
             assertThat(context).hasSingleBean(ThirdPartyJsonCodec.class);
             assertThat(context.getBean(ThirdPartyJsonCodec.class)).isSameAs(CustomJsonCodecConfig.CODEC);
         });
@@ -108,7 +120,9 @@ class AutoConfigurationTest {
     /** 自定义日志输出 bean 覆盖默认。 */
     @Test
     void customLoggerBeanWins() {
+        // when
         runner.withUserConfiguration(CustomLoggerConfig.class).run(context -> {
+            // then
             assertThat(context).hasSingleBean(ExchangeLogger.class);
             assertThat(context.getBean(ExchangeLogger.class)).isSameAs(CustomLoggerConfig.LOGGER);
         });
@@ -117,8 +131,10 @@ class AutoConfigurationTest {
     /** 缺 Jackson 时跳过装配并告警，应用正常启动。 */
     @Test
     void missingJacksonSkipsAssembly() {
+        // when
         runner.withClassLoader(new FilteredClassLoader("com.fasterxml.jackson.databind.ObjectMapper"))
                 .run(context -> {
+                    // then
                     assertThat(context).hasNotFailed();
                     assertThat(context).doesNotHaveBean(ThirdPartyJsonCodec.class);
                     assertThat(context).doesNotHaveBean(ThirdPartyClientFactory.class);
@@ -129,8 +145,10 @@ class AutoConfigurationTest {
     /** 配置非法时启动失败。 */
     @Test
     void invalidConfigurationFailsStartup() {
+        // when
         runner.withPropertyValues("banyan.thirdparty.read-timeout=-1s")
                 .run(context -> {
+                    // then
                     assertThat(context).hasFailed();
                     assertThat(context.getStartupFailure())
                             .hasRootCauseInstanceOf(IllegalArgumentException.class);
@@ -140,6 +158,7 @@ class AutoConfigurationTest {
     /** 配置项默认值生效：客户端未设超时取默认值。 */
     @Test
     void clientUsesConfiguredDefaults() {
+        // given
         java.util.concurrent.atomic.AtomicReference<java.time.Duration> seenTimeout =
                 new java.util.concurrent.atomic.AtomicReference<>();
         runner.withPropertyValues("banyan.thirdparty.read-timeout=7s")
@@ -155,8 +174,10 @@ class AutoConfigurationTest {
                             })
                             .build();
 
+                    // when
                     client.execute(HttpRequestSpec.get("/a"), String.class);
 
+                    // then
                     assertThat(seenTimeout.get()).isEqualTo(java.time.Duration.ofSeconds(7));
                 });
     }
@@ -164,6 +185,7 @@ class AutoConfigurationTest {
     /** 客户端显式设置覆盖配置默认值。 */
     @Test
     void clientSettingOverridesDefault() {
+        // given
         java.util.concurrent.atomic.AtomicReference<java.time.Duration> seenTimeout =
                 new java.util.concurrent.atomic.AtomicReference<>();
         runner.withPropertyValues("banyan.thirdparty.read-timeout=7s")
@@ -179,8 +201,10 @@ class AutoConfigurationTest {
                             })
                             .build();
 
+                    // when
                     client.execute(HttpRequestSpec.get("/a"), String.class);
 
+                    // then
                     assertThat(seenTimeout.get()).isEqualTo(java.time.Duration.ofSeconds(2));
                 });
     }
@@ -188,6 +212,7 @@ class AutoConfigurationTest {
     /** 工厂构造的客户端用默认 JSON 编解码。 */
     @Test
     void factoryBuildsClientWithDefaultCodec() {
+        // given
         runner.run(context -> {
             ThirdPartyClientFactory factory = context.getBean(ThirdPartyClientFactory.class);
             ThirdPartyClient client = factory.builder("fake")
@@ -199,8 +224,10 @@ class AutoConfigurationTest {
                             .build())
                     .build();
 
+            // when
             ExchangeResult<Map> result = client.execute(HttpRequestSpec.get("/a"), Map.class);
 
+            // then
             assertThat(result.getData()).containsEntry("orderNo", "X1");
         });
     }

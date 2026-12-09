@@ -24,8 +24,10 @@ class FailureClassificationTest extends AbstractEndToEndTest {
     /** HTTP 500 → 服务器异常。 */
     @Test
     void http500IsServerException() {
+        // given
         ThirdPartyClient client = successByCodeClient("fake");
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/server-fail"), JsonNode.class))
                 .isInstanceOf(ThirdPartyServerException.class)
@@ -40,8 +42,10 @@ class FailureClassificationTest extends AbstractEndToEndTest {
     /** 业务码失败 → 业务异常。 */
     @Test
     void businessCodeFailureIsBusinessException() {
+        // given
         ThirdPartyClient client = successByCodeClient("fake");
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/biz-fail"), JsonNode.class))
                 .isInstanceOf(ThirdPartyBusinessException.class)
@@ -58,10 +62,12 @@ class FailureClassificationTest extends AbstractEndToEndTest {
     /** 连接失败 → 传输类，状态码 0。 */
     @Test
     void connectionFailureIsTransport() {
+        // given
         ThirdPartyClient client = successByCodeBuilder("fake")
                 .baseUrl("http://127.0.0.1:1")
                 .build();
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/never"), JsonNode.class))
                 .isInstanceOf(ThirdPartyServerException.class)
@@ -78,9 +84,11 @@ class FailureClassificationTest extends AbstractEndToEndTest {
     /** 响应无法解析 → 服务器类。 */
     @Test
     void unparseableResponseIsServerSide() {
+        // given
         ThirdPartyClient client = clientBuilder("fake").build();
 
         // /fake/binary 返回二进制；按 JSON 解析会失败
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/binary"), OrderHolder.class))
                 .isInstanceOf(ThirdPartyServerException.class)
@@ -95,12 +103,14 @@ class FailureClassificationTest extends AbstractEndToEndTest {
     /** 组装或签名阶段失败 → 组装失败，服务器类。 */
     @Test
     void signerFailureIsAssembly() {
+        // given
         ThirdPartyClient client = clientBuilder("fake")
                 .requestSigner(request -> {
                     throw new IllegalStateException("签名密钥缺失");
                 })
                 .build();
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/orders"), JsonNode.class))
                 .isInstanceOf(ThirdPartyServerException.class)
@@ -116,8 +126,10 @@ class FailureClassificationTest extends AbstractEndToEndTest {
     /** 异常携带完整快照。 */
     @Test
     void exceptionCarriesSnapshot() {
+        // given
         ThirdPartyClient client = successByCodeClient("fake");
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.post("/fake/echo").body(java.util.Map.of("k", "v"))
                                 .query("q", "1"), JsonNode.class))
@@ -137,12 +149,14 @@ class FailureClassificationTest extends AbstractEndToEndTest {
     /** 异常消息与 toString 不含报文与请求头。 */
     @Test
     void exceptionMessageExcludesPayloadAndHeaders() {
+        // given
         ThirdPartyClient client = successByCodeBuilder("fake")
                 .authApplier((request, token) -> request.header("Authorization", "Bearer secret-token"))
                 .tokenSupplier(() -> "secret-token", () -> {
                 })
                 .build();
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.post("/fake/echo").body(java.util.Map.of("cardNo", "6222000000000000"))
                                 .skipAuth(), JsonNode.class))
@@ -164,8 +178,10 @@ class FailureClassificationTest extends AbstractEndToEndTest {
     /** 快照的 toString 不含报文。 */
     @Test
     void snapshotToStringExcludesPayload() {
+        // given
         ThirdPartyClient client = successByCodeClient("fake");
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/biz-fail"), JsonNode.class))
                 .isInstanceOf(ThirdPartyException.class)
@@ -180,12 +196,14 @@ class FailureClassificationTest extends AbstractEndToEndTest {
     /** 原始头只通过快照取用，不进日志。 */
     @Test
     void rawHeadersOnlyInSnapshot() {
+        // given
         ThirdPartyClient client = successByCodeBuilder("fake")
                 .tokenSupplier(() -> "secret-token", () -> {
                 })
                 .authApplier((request, token) -> request.header("Authorization", "Bearer " + token))
                 .build();
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/biz-fail"), JsonNode.class))
                 .isInstanceOf(ThirdPartyException.class)

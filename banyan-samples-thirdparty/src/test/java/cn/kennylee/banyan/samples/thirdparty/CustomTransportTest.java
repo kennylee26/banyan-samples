@@ -34,12 +34,15 @@ class CustomTransportTest extends AbstractEndToEndTest {
     /** 自定义传输跑通正常调用：业务数据与快照完整。 */
     @Test
     void customTransportSendsAndFillsResponse() {
+        // given
         UrlConnectionTransport transport = new UrlConnectionTransport();
         ThirdPartyClient client = customTransportClient(transport);
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.get("/fake/orders").query("orderNo", "X1"), JsonNode.class);
 
+        // then
         assertThat(result.getData().path("orderNo").asText()).isEqualTo("X1");
         assertThat(result.getSnapshot().getStatus()).isEqualTo(200);
         assertThat(result.getSnapshot().getResponseBody()).contains("\"orderNo\":\"X1\"");
@@ -49,15 +52,18 @@ class CustomTransportTest extends AbstractEndToEndTest {
     /** 自定义传输收到正确的待发请求：方法、地址、多值头、请求体、超时。 */
     @Test
     void customTransportReceivesCorrectRawRequest() {
+        // given
         UrlConnectionTransport transport = new UrlConnectionTransport();
         ThirdPartyClient client = customTransportClient(transport);
 
+        // when
         client.execute(HttpRequestSpec.post("/fake/echo")
                 .body(Map.of("orderNo", "X1"))
                 .header("X-Tag", "a")
                 .header("X-Tag", "b")
                 .timeout(Duration.ofSeconds(5)), JsonNode.class);
 
+        // then
         RawRequest request = transport.requests().get(0);
         assertThat(request.getMethod()).isEqualTo("POST");
         assertThat(request.getUri().toString()).isEqualTo(url("/fake/echo"));
@@ -72,12 +78,15 @@ class CustomTransportTest extends AbstractEndToEndTest {
     /** 自定义传输下计时仍由流程给出。 */
     @Test
     void durationIsMeasuredByPipeline() {
+        // given
         UrlConnectionTransport transport = new UrlConnectionTransport();
         ThirdPartyClient client = customTransportClient(transport);
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.get("/fake/orders"), JsonNode.class);
 
+        // then
         assertThat(result.getSnapshot().getDurationMillis()).isGreaterThanOrEqualTo(0L);
         assertThat(result.getSnapshot().getTotalDurationMillis()).isGreaterThanOrEqualTo(0L);
     }
@@ -85,9 +94,11 @@ class CustomTransportTest extends AbstractEndToEndTest {
     /** 自定义传输跑通业务码失败。 */
     @Test
     void customTransportHandlesBusinessFailure() {
+        // given
         UrlConnectionTransport transport = new UrlConnectionTransport();
         ThirdPartyClient client = customTransportClient(transport);
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/biz-fail"), JsonNode.class))
                 .isInstanceOf(ThirdPartyException.class)
@@ -102,9 +113,11 @@ class CustomTransportTest extends AbstractEndToEndTest {
     /** 自定义传输跑通 HTTP 500。 */
     @Test
     void customTransportHandlesServerFailure() {
+        // given
         UrlConnectionTransport transport = new UrlConnectionTransport();
         ThirdPartyClient client = customTransportClient(transport);
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/server-fail"), JsonNode.class))
                 .isInstanceOf(ThirdPartyException.class)
@@ -115,14 +128,17 @@ class CustomTransportTest extends AbstractEndToEndTest {
     /** 自定义传输跑通二进制响应。 */
     @Test
     void customTransportHandlesBinary() {
+        // given
         UrlConnectionTransport transport = new UrlConnectionTransport();
         // 二进制端点没有业务码，不配成功判定
         ThirdPartyClient client = clientBuilder("fake")
                 .transport(transport)
                 .build();
 
+        // when
         ExchangeResult<byte[]> result = client.executeForBytes(HttpRequestSpec.get("/fake/binary"));
 
+        // then
         assertThat(new String(result.getData(), java.nio.charset.StandardCharsets.UTF_8))
                 .isEqualTo("binary-content");
         assertThat(result.getSnapshot().getResponseBodyBytes()).isEqualTo(14);
@@ -132,13 +148,16 @@ class CustomTransportTest extends AbstractEndToEndTest {
     /** 自定义传输跑通表单请求体。 */
     @Test
     void customTransportHandlesFormBody() {
+        // given
         UrlConnectionTransport transport = new UrlConnectionTransport();
         ThirdPartyClient client = customTransportClient(transport);
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.post("/fake/echo")
                         .form(Map.of("grant_type", "client_credentials")), JsonNode.class);
 
+        // then
         assertThat(result.getData().path("body").asText())
                 .isEqualTo("grant_type=client_credentials");
     }
@@ -146,19 +165,23 @@ class CustomTransportTest extends AbstractEndToEndTest {
     /** 自定义传输跑通文本请求体。 */
     @Test
     void customTransportHandlesTextBody() {
+        // given
         UrlConnectionTransport transport = new UrlConnectionTransport();
         ThirdPartyClient client = customTransportClient(transport);
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.post("/fake/echo").bodyText("<xml/>", "application/xml"),
                 JsonNode.class);
 
+        // then
         assertThat(result.getData().path("body").asText()).isEqualTo("<xml/>");
     }
 
     /** 自定义传输下鉴权与签名仍由流程注入。 */
     @Test
     void authAndSigningStillProvidedByPipeline() {
+        // given
         UrlConnectionTransport transport = new UrlConnectionTransport();
         ThirdPartyClient client = successByCodeBuilder("fake")
                 .transport(transport)
@@ -169,9 +192,11 @@ class CustomTransportTest extends AbstractEndToEndTest {
                 .responseDecoder((view, shape, codec) -> view.json().path("data"))
                 .build();
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.post("/fake/echo").body(Map.of()), JsonNode.class);
 
+        // then
         // 鉴权头与签名参数由流程注入，传输层不感知
         assertThat(result.getData().path("headers").path("token").asText()).isEqualTo("token-abc");
         RawRequest request = transport.requests().get(0);
@@ -181,6 +206,7 @@ class CustomTransportTest extends AbstractEndToEndTest {
     /** 自定义传输下重试仍由流程控制。 */
     @Test
     void retryStillProvidedByPipeline() {
+        // given
         UrlConnectionTransport transport = new UrlConnectionTransport();
         ThirdPartyClient client = successByCodeBuilder("fake")
                 .transport(transport)
@@ -189,25 +215,30 @@ class CustomTransportTest extends AbstractEndToEndTest {
                         .retryOn(java.util.Set.of(FailureCategory.HTTP_STATUS)))
                 .build();
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/server-fail"), JsonNode.class))
                 .isInstanceOf(ThirdPartyException.class);
 
+        // then
         assertThat(transport.callCount()).isEqualTo(2);
     }
 
     /** 自定义传输下降级仍由流程控制。 */
     @Test
     void fallbackStillProvidedByPipeline() {
+        // given
         UrlConnectionTransport transport = new UrlConnectionTransport();
         ThirdPartyClient client = successByCodeBuilder("fake")
                 .transport(transport)
                 .fallback(ctx -> "degraded")
                 .build();
 
+        // when
         ExchangeResult<String> result = client.execute(
                 HttpRequestSpec.get("/fake/server-fail"), String.class);
 
+        // then
         assertThat(result.isDegraded()).isTrue();
         assertThat(result.getData()).isEqualTo("degraded");
     }
@@ -215,6 +246,7 @@ class CustomTransportTest extends AbstractEndToEndTest {
     /** 自定义传输下日志仍由流程输出。 */
     @Test
     void loggingStillProvidedByPipeline() {
+        // given
         UrlConnectionTransport transport = new UrlConnectionTransport();
         cn.kennylee.banyan.samples.thirdparty.support.CollectingLogger logger =
                 new cn.kennylee.banyan.samples.thirdparty.support.CollectingLogger();
@@ -224,8 +256,10 @@ class CustomTransportTest extends AbstractEndToEndTest {
                 .responseDecoder((view, shape, codec) -> view.json().path("data"))
                 .build();
 
+        // when
         client.execute(HttpRequestSpec.get("/fake/orders"), JsonNode.class);
 
+        // then
         assertThat(logger.has(org.slf4j.event.Level.INFO, "摘要")).isTrue();
         assertThat(logger.has(org.slf4j.event.Level.DEBUG, "响应体")).isTrue();
     }
@@ -233,6 +267,7 @@ class CustomTransportTest extends AbstractEndToEndTest {
     /** 自定义传输的失败归类正确。 */
     @Test
     void transportFailureIsClassified() {
+        // given
         UrlConnectionTransport transport = new UrlConnectionTransport();
         ThirdPartyClient client = successByCodeBuilder("fake")
                 .baseUrl("http://127.0.0.1:1")
@@ -240,6 +275,7 @@ class CustomTransportTest extends AbstractEndToEndTest {
                 .readTimeout(Duration.ofSeconds(2))
                 .build();
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/never"), JsonNode.class))
                 .isInstanceOf(ThirdPartyException.class)
@@ -250,12 +286,14 @@ class CustomTransportTest extends AbstractEndToEndTest {
     /** 自定义传输的读取超时归类为 TIMEOUT。 */
     @Test
     void readTimeoutIsClassified() {
+        // given
         UrlConnectionTransport transport = new UrlConnectionTransport();
         ThirdPartyClient client = successByCodeBuilder("fake")
                 .transport(transport)
                 .responseDecoder((view, shape, codec) -> view.json().path("data"))
                 .build();
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/slow").query("delayMillis", 800)
                                 .timeout(Duration.ofMillis(150)), JsonNode.class))
@@ -267,6 +305,7 @@ class CustomTransportTest extends AbstractEndToEndTest {
     /** 传输异常保留原始异常。 */
     @Test
     void transportExceptionKeepsCause() {
+        // given
         UrlConnectionTransport transport = new UrlConnectionTransport();
         ThirdPartyClient client = successByCodeBuilder("fake")
                 .baseUrl("http://127.0.0.1:1")
@@ -274,6 +313,7 @@ class CustomTransportTest extends AbstractEndToEndTest {
                 .readTimeout(Duration.ofSeconds(2))
                 .build();
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/never"), JsonNode.class))
                 .isInstanceOf(ThirdPartyException.class)
@@ -283,6 +323,7 @@ class CustomTransportTest extends AbstractEndToEndTest {
     /** 失败归类按异常类型判定。 */
     @Test
     void failureClassificationByExceptionType() {
+        // when
         assertThat(UrlConnectionTransport.classify(new java.net.ConnectException("refused")))
                 .isEqualTo(TransportFailure.CONNECT);
         assertThat(UrlConnectionTransport.classify(new java.net.SocketTimeoutException("read")))
@@ -294,9 +335,11 @@ class CustomTransportTest extends AbstractEndToEndTest {
     /** 自定义传输不引入第三方 HTTP 客户端库。 */
     @Test
     void customTransportUsesNoThirdPartyHttpClient() {
+        // when
         assertThat(UrlConnectionTransport.implementationNote())
                 .contains("no third-party HTTP client");
 
+        // then
         // 传输实现的 import 里只有 JDK 的 java.net / java.io
         List<String> imports = java.util.Arrays.stream(
                         UrlConnectionTransport.class.getDeclaredFields())

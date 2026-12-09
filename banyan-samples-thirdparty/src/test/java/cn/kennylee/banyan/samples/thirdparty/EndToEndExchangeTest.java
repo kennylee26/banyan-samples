@@ -30,13 +30,16 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
     /** 正常调用：拿到业务对象与完整快照。 */
     @Test
     void normalCallReturnsDataAndSnapshot() {
+        // given
         ThirdPartyClient client = successByCodeBuilder("fake")
                 .responseDecoder((view, shape, codec) -> view.json().path("data"))
                 .build();
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.get("/fake/orders").query("orderNo", "X1"), JsonNode.class);
 
+        // then
         assertThat(result.getData().path("orderNo").asText()).isEqualTo("X1");
         assertThat(result.isDegraded()).isFalse();
         assertThat(result.getSnapshot().getMethod()).isEqualTo("GET");
@@ -54,14 +57,17 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
     /** 指定类型的对象返回。 */
     @Test
     void typedReturn() {
+        // given
         ThirdPartyClient client = successByCodeBuilder("fake")
                 .responseDecoder((view, shape, codec) -> codec.fromJson(
                         view.json().path("data").toJson(), OrderDto.class))
                 .build();
 
+        // when
         ExchangeResult<OrderDto> result = client.execute(
                 HttpRequestSpec.get("/fake/orders").query("orderNo", "X2"), OrderDto.class);
 
+        // then
         assertThat(result.getData().getOrderNo()).isEqualTo("X2");
         assertThat(result.getData().getAmount()).isEqualTo(100);
     }
@@ -69,6 +75,7 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
     /** 带泛型参数的类型返回：解包函数拿到带泛型参数的类型。 */
     @Test
     void genericReturn() {
+        // given
         ThirdPartyClient client = successByCodeBuilder("fake")
                 .responseDecoder((view, shape, codec) -> {
                     // 端点的 data 是单个对象，包成列表后按带泛型参数的类型反序列化
@@ -77,10 +84,12 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
                 })
                 .build();
 
+        // when
         ExchangeResult<List<OrderDto>> result = client.execute(
                 HttpRequestSpec.get("/fake/orders"), new TypeReference<List<OrderDto>>() {
                 });
 
+        // then
         assertThat(result.getData()).hasSize(1);
         assertThat(result.getData().get(0).getOrderNo()).isEqualTo("X1");
     }
@@ -88,10 +97,13 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
     /** 原始文本返回。 */
     @Test
     void textReturn() {
+        // given
         ThirdPartyClient client = clientBuilder("fake").build();
 
+        // when
         ExchangeResult<String> result = client.executeForText(HttpRequestSpec.get("/fake/orders"));
 
+        // then
         assertThat(result.getData()).contains("\"orderNo\":\"X1\"");
         assertThat(result.getSnapshot().getResponseBody()).isNotNull();
     }
@@ -99,10 +111,13 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
     /** 二进制返回：快照只记字节数，不存内容。 */
     @Test
     void bytesReturn() {
+        // given
         ThirdPartyClient client = clientBuilder("fake").build();
 
+        // when
         ExchangeResult<byte[]> result = client.executeForBytes(HttpRequestSpec.get("/fake/binary"));
 
+        // then
         assertThat(new String(result.getData(), StandardCharsets.UTF_8)).isEqualTo("binary-content");
         assertThat(result.getSnapshot().getResponseBody()).isNull();
         assertThat(result.getSnapshot().getResponseBodyBytes()).isEqualTo(14);
@@ -111,10 +126,13 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
     /** 无返回体的调用。 */
     @Test
     void voidReturn() {
+        // given
         ThirdPartyClient client = clientBuilder("fake").build();
 
+        // when
         ExchangeResult<Void> result = client.execute(HttpRequestSpec.get("/fake/orders"));
 
+        // then
         assertThat(result.getData()).isNull();
         assertThat(result.getSnapshot().getStatus()).isEqualTo(200);
     }
@@ -122,11 +140,14 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
     /** JSON 请求体。 */
     @Test
     void jsonBody() {
+        // given
         ThirdPartyClient client = dataNodeClient("fake");
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.post("/fake/echo").body(Map.of("orderNo", "X1")), JsonNode.class);
 
+        // then
         assertThat(result.getData().path("body").asText()).contains("\"orderNo\":\"X1\"");
         assertThat(result.getSnapshot().getRequestBody()).contains("\"orderNo\":\"X1\"");
         assertThat(result.getSnapshot().getRequestHeaders().get("Content-Type"))
@@ -136,12 +157,15 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
     /** 原始文本请求体。 */
     @Test
     void textBody() {
+        // given
         ThirdPartyClient client = dataNodeClient("fake");
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.post("/fake/echo").bodyText("<xml/>", "application/xml"),
                 JsonNode.class);
 
+        // then
         assertThat(result.getData().path("body").asText()).isEqualTo("<xml/>");
         assertThat(result.getSnapshot().getRequestHeaders().get("Content-Type"))
                 .containsExactly("application/xml");
@@ -150,12 +174,15 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
     /** 表单请求体。 */
     @Test
     void formBody() {
+        // given
         ThirdPartyClient client = dataNodeClient("fake");
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.post("/fake/echo").form(orderedForm()),
                 JsonNode.class);
 
+        // then
         assertThat(result.getData().path("body").asText())
                 .isEqualTo("grant_type=client_credentials&scope=app");
         assertThat(result.getSnapshot().getRequestHeaders().get("Content-Type"))
@@ -165,56 +192,68 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
     /** 鉴权头注入。 */
     @Test
     void authHeaderInjected() {
+        // given
         ThirdPartyClient client = dataNodeBuilder("fake")
                 .tokenSupplier(() -> "token-abc", () -> {
                 })
                 .authApplier((request, token) -> request.header("token", token))
                 .build();
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.post("/fake/echo").body(Map.of()), JsonNode.class);
 
+        // then
         assertThat(result.getData().path("headers").path("token").asText()).isEqualTo("token-abc");
     }
 
     /** skipAuth 的接口不带令牌。 */
     @Test
     void skipAuthDoesNotInjectToken() {
+        // given
         ThirdPartyClient client = dataNodeBuilder("fake")
                 .tokenSupplier(() -> "token-abc", () -> {
                 })
                 .authApplier((request, token) -> request.header("token", token))
                 .build();
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.post("/fake/echo").body(Map.of()).skipAuth(), JsonNode.class);
 
+        // then
         assertThat(result.getData().path("headers").path("token").isMissing()).isTrue();
     }
 
     /** 签名参数进查询串。 */
     @Test
     void signatureInQuery() {
+        // given
         ThirdPartyClient client = dataNodeBuilder("fake")
                 .requestSigner(request -> request.query("sign", "sig-value"))
                 .build();
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.get("/fake/orders"), JsonNode.class);
 
+        // then
         assertThat(result.getSnapshot().getUrl()).contains("sign=sig-value");
     }
 
     /** 签名值进请求头。 */
     @Test
     void signatureInHeader() {
+        // given
         ThirdPartyClient client = dataNodeBuilder("fake")
                 .requestSigner(request -> request.header("sign", "sig-value"))
                 .build();
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.post("/fake/echo").body(Map.of()), JsonNode.class);
 
+        // then
         assertThat(result.getData().path("headers").path("sign").asText()).isEqualTo("sig-value");
     }
 
@@ -226,6 +265,7 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
      */
     @Test
     void signatureNotDuplicatedOnRetry() {
+        // given
         AtomicInteger tokenVersion = new AtomicInteger();
         List<String> tokensSeenBySigner = new java.util.ArrayList<>();
 
@@ -242,10 +282,12 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
                 .retry(RetrySettings.defaults().maxAttempts(1).maxAuthRetries(1))
                 .build();
 
+        // when
         org.assertj.core.api.Assertions.assertThatThrownBy(
                         () -> client.execute(HttpRequestSpec.get("/fake/orders"), JsonNode.class))
                 .isInstanceOf(cn.kennylee.banyan.thirdparty.failure.ThirdPartyException.class);
 
+        // then
         // 两次尝试，签名函数各看到一次新令牌
         assertThat(tokensSeenBySigner).containsExactly("token-1", "token-2");
     }
@@ -253,13 +295,16 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
     /** 绝对地址忽略基础地址。 */
     @Test
     void absoluteUrlIgnoresBaseUrl() {
+        // given
         ThirdPartyClient client = dataNodeBuilder("fake")
                 .baseUrl("https://not-used.example.com")
                 .build();
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.absolute(url("/fake/orders")), JsonNode.class);
 
+        // then
         assertThat(result.getSnapshot().getUrl()).startsWith(baseUrl());
         assertThat(result.getData().path("orderNo").asText()).isEqualTo("X1");
     }
@@ -267,11 +312,14 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
     /** 查询参数编码后上线。 */
     @Test
     void queryParamsAreEncoded() {
+        // given
         ThirdPartyClient client = dataNodeClient("fake");
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.get("/fake/orders").query("orderNo", "中 文"), JsonNode.class);
 
+        // then
         assertThat(result.getSnapshot().getUrl()).contains("orderNo=%E4%B8%AD+%E6%96%87");
         assertThat(result.getData().path("orderNo").asText()).isEqualTo("中 文");
     }
@@ -279,11 +327,14 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
     /** 跟随重定向。 */
     @Test
     void followsRedirect() {
+        // given
         ThirdPartyClient client = dataNodeClient("fake");
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.get("/fake/redirect"), JsonNode.class);
 
+        // then
         assertThat(result.getSnapshot().getStatus()).isEqualTo(200);
         assertThat(result.getData().path("orderNo").asText()).isEqualTo("REDIRECTED");
     }
@@ -291,21 +342,26 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
     /** 业务侧请求头进入待发请求。 */
     @Test
     void callerHeadersReachServer() {
+        // given
         ThirdPartyClient client = dataNodeBuilder("fake")
                 .requestSigner(request -> request.header("token", "from-caller"))
                 .build();
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.post("/fake/echo").body(Map.of()), JsonNode.class);
 
+        // then
         assertThat(result.getData().path("headers").path("token").asText()).isEqualTo("from-caller");
     }
 
     /** 读取超时按请求生效。 */
     @Test
     void readTimeoutAppliesPerRequest() {
+        // given
         ThirdPartyClient client = dataNodeClient("fake");
 
+        // when
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/slow").query("delayMillis", 800)
                                 .timeout(java.time.Duration.ofMillis(150)), JsonNode.class))
@@ -317,26 +373,32 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
     /** 日志坐标进快照。 */
     @Test
     void logCoordinateEntersSnapshot() {
+        // given
         ThirdPartyClient client = dataNodeBuilder("fake")
                 .logCoordinate("[WYM-3-FAKE-00101]")
                 .build();
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.get("/fake/orders"), JsonNode.class);
 
+        // then
         assertThat(result.getSnapshot().getLogCoordinate()).isEqualTo("[WYM-3-FAKE-00101]");
     }
 
     /** 单次调用覆盖日志坐标。 */
     @Test
     void perCallLogCoordinateOverrides() {
+        // given
         ThirdPartyClient client = dataNodeBuilder("fake")
                 .logCoordinate("[CLIENT]")
                 .build();
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.get("/fake/orders").logCoordinate("[CALL]"), JsonNode.class);
 
+        // then
         assertThat(result.getSnapshot().getLogCoordinate()).isEqualTo("[CALL]");
     }
 

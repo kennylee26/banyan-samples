@@ -16,6 +16,18 @@
 - 测试优先使用内嵌基础设施，不要求外部服务。
 - 公共仓库 README 不写公司内部名词、不写本地绝对路径、不写个人环境。
 
+## 🔴 测试规范
+
+每个 `@Test` / `@ParameterizedTest` 方法体必须用 `// given` / `// when` / `// then` 分三段，段间空一行、顺序固定，空段可省略；只为分段加注释，不新增变量、断言或拆分调用。断言不要绑死 locale / 时区 / 编码。
+
+写完用库仓的 `scripts/check-test-layout.py` 自检：
+
+```bash
+python3 ../banyan-starter/scripts/check-test-layout.py banyan-samples-thirdparty
+```
+
+**🔴 代码评审的 Standards 轴必须把工作区通用代码规范（`my-code-spec`）的全部文件列入来源**，不能只查仓内文档。
+
 ## application.yml 约定
 
 样例的 `application.yml` 是**使用示范**，不是内部运行参数：必须把所引入 banyan 模块的配置项显式写出来。

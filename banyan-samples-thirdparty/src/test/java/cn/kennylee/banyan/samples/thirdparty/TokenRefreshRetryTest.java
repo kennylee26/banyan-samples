@@ -29,6 +29,7 @@ class TokenRefreshRetryTest extends AbstractEndToEndTest {
     /** 令牌失效后失效旧令牌、重试拿到新令牌成功。 */
     @Test
     void tokenRefreshRetrySucceeds() {
+        // given
         AtomicInteger evictCalls = new AtomicInteger();
         AtomicInteger tokenFetches = new AtomicInteger();
         List<String> tokensSent = new ArrayList<>();
@@ -53,10 +54,12 @@ class TokenRefreshRetryTest extends AbstractEndToEndTest {
                 .retry(RetrySettings.defaults().maxAttempts(1).maxAuthRetries(1))
                 .build();
 
+        // when
         // 第一次用旧令牌（服务端已发放新版本），触发失效 → 失效令牌 → 重试拿新令牌
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.get("/fake/protected"), JsonNode.class);
 
+        // then
         assertThat(result.isDegraded()).isFalse();
         assertThat(result.getSnapshot().getAttempts()).isEqualTo(2);
         assertThat(result.getSnapshot().getAuthRetries()).isEqualTo(1);
@@ -73,6 +76,7 @@ class TokenRefreshRetryTest extends AbstractEndToEndTest {
     /** 令牌端点自身失败时不递归、不重试。 */
     @Test
     void tokenEndpointFailureDoesNotRecurse() {
+        // given
         AtomicInteger tokenCalls = new AtomicInteger();
         AtomicInteger evictCalls = new AtomicInteger();
 
@@ -85,6 +89,7 @@ class TokenRefreshRetryTest extends AbstractEndToEndTest {
                 .retry(RetrySettings.defaults().maxAttempts(3).maxAuthRetries(2))
                 .build();
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/protected"), JsonNode.class))
                 .isInstanceOf(ThirdPartyException.class)
@@ -94,6 +99,7 @@ class TokenRefreshRetryTest extends AbstractEndToEndTest {
                     assertThat(exception.isRetryable()).isFalse();
                 });
 
+        // then
         // 令牌来源只被调用一次，不重试；失效函数未被调用
         assertThat(tokenCalls.get()).isEqualTo(1);
         assertThat(evictCalls.get()).isZero();
@@ -102,6 +108,7 @@ class TokenRefreshRetryTest extends AbstractEndToEndTest {
     /** 关闭令牌失效重试时不重试。 */
     @Test
     void zeroAuthBudgetStopsRetry() {
+        // given
         AtomicInteger evictCalls = new AtomicInteger();
 
         ThirdPartyClient client = dataNodeBuilder("fake")
@@ -117,32 +124,38 @@ class TokenRefreshRetryTest extends AbstractEndToEndTest {
                 .retry(RetrySettings.defaults().maxAttempts(2).maxAuthRetries(0))
                 .build();
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/protected"), JsonNode.class))
                 .isInstanceOf(ThirdPartyException.class);
 
+        // then
         assertThat(evictCalls.get()).isZero();
     }
 
     /** 令牌请求本身不注入令牌（skipAuth）。 */
     @Test
     void tokenRequestDoesNotInjectToken() {
+        // given
         ThirdPartyClient client = dataNodeBuilder("fake")
                 .tokenSupplier(() -> "token-abc", () -> {
                 })
                 .authApplier((request, token) -> request.header("token", token))
                 .build();
 
+        // when
         ExchangeResult<JsonNode> result = client.execute(
                 HttpRequestSpec.post("/fake/echo").body(java.util.Map.of()).skipAuth(),
                 JsonNode.class);
 
+        // then
         assertThat(result.getData().path("headers").path("token").isMissing()).isTrue();
     }
 
     /** 令牌失效预算与普通预算各自独立：令牌失效不消耗普通预算。 */
     @Test
     void authRetryDoesNotConsumeNormalBudget() {
+        // given
         AtomicInteger round = new AtomicInteger();
 
         ThirdPartyClient client = dataNodeBuilder("fake")
@@ -154,10 +167,12 @@ class TokenRefreshRetryTest extends AbstractEndToEndTest {
                 .retry(RetrySettings.defaults().maxAttempts(1).maxAuthRetries(2))
                 .build();
 
+        // when
         assertThatThrownBy(() -> client.execute(
                         HttpRequestSpec.get("/fake/orders"), JsonNode.class))
                 .isInstanceOf(ThirdPartyException.class);
 
+        // then
         // 令牌失效预算 2 → 共 3 次尝试（普通预算 1 未被消耗）
         assertThat(round.get()).isEqualTo(3);
     }

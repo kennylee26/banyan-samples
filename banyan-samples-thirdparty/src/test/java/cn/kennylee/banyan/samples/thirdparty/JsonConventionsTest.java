@@ -30,15 +30,18 @@ class JsonConventionsTest extends AbstractEndToEndTest {
     /** 两个第三方命名风格不同，各自序列化互不影响。 */
     @Test
     void twoClientsKeepIndependentNaming() {
+        // given
         ThirdPartyClient asIs = jsonClient("fake", JsonOptions.defaults());
         ThirdPartyClient underline = jsonClient("fake", 
                 JsonOptions.defaults().naming(PropertyNaming.underline()));
 
+        // when
         String first = asIs.execute(
                 HttpRequestSpec.post("/fake/echo").body(new MixedDto()), String.class).getData();
         String second = underline.execute(
                 HttpRequestSpec.post("/fake/echo").body(new MixedDto()), String.class).getData();
 
+        // then
         // 回显的请求体里：asIs 保持驼峰，underline 转下划线
         assertThat(first).contains("userName");
         assertThat(second).contains("user_name");
@@ -47,12 +50,15 @@ class JsonConventionsTest extends AbstractEndToEndTest {
     /** 同一实体混用驼峰与下划线：显式指定的名字不被命名策略覆盖。 */
     @Test
     void mixedNamingInSameEntity() {
+        // given
         ThirdPartyClient client = jsonClient("fake", 
                 JsonOptions.defaults().naming(PropertyNaming.underline()));
 
+        // when
         String echoed = client.execute(
                 HttpRequestSpec.post("/fake/echo").body(new MixedDto()), String.class).getData();
 
+        // then
         // userId 显式指定，保持驼峰；其余未指定的转下划线
         assertThat(echoed).contains("userId");
         assertThat(echoed).contains("user_name");
@@ -62,26 +68,32 @@ class JsonConventionsTest extends AbstractEndToEndTest {
     /** 入参为 bean。 */
     @Test
     void beanBody() {
+        // given
         ThirdPartyClient client = jsonClient("fake", JsonOptions.defaults());
 
+        // when
         String echoed = client.execute(
                 HttpRequestSpec.post("/fake/echo").body(new MixedDto()), String.class).getData();
 
+        // then
         assertThat(echoed).contains("userName");
     }
 
     /** 入参为 Map：键原样输出，不被命名策略转换。 */
     @Test
     void mapKeysAreNotRenamed() {
+        // given
         ThirdPartyClient client = jsonClient("fake", 
                 JsonOptions.defaults().naming(PropertyNaming.underline()));
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("userName", "kenny");
         body.put("order_no", "X1");
 
+        // when
         String echoed = client.execute(
                 HttpRequestSpec.post("/fake/echo").body(body), String.class).getData();
 
+        // then
         assertThat(echoed).contains("userName");
         assertThat(echoed).contains("order_no");
         assertThat(echoed).doesNotContain("user_name");
@@ -90,12 +102,15 @@ class JsonConventionsTest extends AbstractEndToEndTest {
     /** 入参为 List。 */
     @Test
     void listBody() {
+        // given
         ThirdPartyClient client = jsonClient("fake", JsonOptions.defaults());
 
+        // when
         String echoed = client.execute(
                 HttpRequestSpec.post("/fake/echo").body(List.of(new MixedDto(), new MixedDto())),
                 String.class).getData();
 
+        // then
         assertThat(echoed).contains("userName");
         // 列表序列化后回显体里有两个 userName
         assertThat(echoed.split("userName", -1).length - 1).isEqualTo(2);
@@ -104,28 +119,35 @@ class JsonConventionsTest extends AbstractEndToEndTest {
     /** null 值默认不输出。 */
     @Test
     void nullsExcludedByDefault() {
+        // given
         ThirdPartyClient client = jsonClient("fake", JsonOptions.defaults());
 
+        // when
         String echoed = client.execute(
                 HttpRequestSpec.post("/fake/echo").body(new WithNull()), String.class).getData();
 
+        // then
         assertThat(echoed).doesNotContain("remark");
     }
 
     /** 配置输出 null 值后输出。 */
     @Test
     void nullsIncludedWhenConfigured() {
+        // given
         ThirdPartyClient client = jsonClient("fake", JsonOptions.defaults().includeNulls(true));
 
+        // when
         String echoed = client.execute(
                 HttpRequestSpec.post("/fake/echo").body(new WithNull()), String.class).getData();
 
+        // then
         assertThat(echoed).contains("remark");
     }
 
     /** 键排序：签名覆盖序列化后的 JSON 时需要。 */
     @Test
     void naturalKeyOrdering() {
+        // given
         ThirdPartyClient insertion = jsonClient("fake", JsonOptions.defaults());
         ThirdPartyClient natural = jsonClient("fake", 
                 JsonOptions.defaults().keyOrdering(KeyOrdering.NATURAL));
@@ -134,11 +156,13 @@ class JsonConventionsTest extends AbstractEndToEndTest {
         body.put("a", 2);
         body.put("m", 3);
 
+        // when
         String first = insertion.execute(
                 HttpRequestSpec.post("/fake/echo").body(body), String.class).getData();
         String second = natural.execute(
                 HttpRequestSpec.post("/fake/echo").body(body), String.class).getData();
 
+        // then
         // 回显的请求体是转义后的 JSON 字符串；按带引号的键名定位，避免撞上其它字符
         assertThat(keyOrder(first)).containsExactly("z", "a", "m");
         assertThat(keyOrder(second)).containsExactly("a", "m", "z");
@@ -147,35 +171,44 @@ class JsonConventionsTest extends AbstractEndToEndTest {
     /** 日期时间格式按约定输出。 */
     @Test
     void dateTimePattern() {
+        // given
         ThirdPartyClient client = jsonClient("fake", 
                 JsonOptions.defaults().dateTimePattern("yyyy-MM-dd HH:mm:ss"));
 
+        // when
         String echoed = client.execute(
                 HttpRequestSpec.post("/fake/echo").body(new WithDate()), String.class).getData();
 
+        // then
         assertThat(echoed).contains("2024-01-02 03:04:05");
     }
 
     /** 默认日期时间按 ISO-8601。 */
     @Test
     void defaultDateTimeIsIso() {
+        // given
         ThirdPartyClient client = jsonClient("fake", JsonOptions.defaults());
 
+        // when
         String echoed = client.execute(
                 HttpRequestSpec.post("/fake/echo").body(new WithDate()), String.class).getData();
 
+        // then
         assertThat(echoed).contains("2024-01-02T03:04:05");
     }
 
     /** 长整数按字符串输出。 */
     @Test
     void longAsString() {
+        // given
         ThirdPartyClient client = jsonClient("fake", JsonOptions.defaults().longAsString(true));
 
+        // when
         String echoed = client.execute(
                 HttpRequestSpec.post("/fake/echo").body(Map.of("id", 9007199254740993L)),
                 String.class).getData();
 
+        // then
         // 数字被转成字符串输出（回显体里带转义）
         assertThat(echoed).contains("9007199254740993");
         assertThat(echoed).doesNotContain(":9007199254740993");
@@ -184,14 +217,17 @@ class JsonConventionsTest extends AbstractEndToEndTest {
     /** JSON 请求体的默认内容类型可按第三方覆盖。 */
     @Test
     void jsonContentTypeOverride() {
+        // given
         ThirdPartyClient client = clientBuilder("fake")
                 .jsonCodec(JacksonJsonCodecs.forOptions(JsonOptions.defaults()))
                 .jsonContentType("application/json;charset=utf-8")
                 .build();
 
+        // when
         ExchangeResult<String> result = client.execute(
                 HttpRequestSpec.post("/fake/echo").body(Map.of("k", "v")), String.class);
 
+        // then
         assertThat(result.getSnapshot().getRequestHeaders().get("Content-Type"))
                 .containsExactly("application/json;charset=utf-8");
     }
@@ -199,6 +235,7 @@ class JsonConventionsTest extends AbstractEndToEndTest {
     /** 响应解包按约定反序列化。 */
     @Test
     void responseDecodingByConvention() {
+        // given
         ThirdPartyClient client = successByCodeBuilder("fake")
                 .jsonCodec(JacksonJsonCodecs.forOptions(
                         JsonOptions.defaults().naming(PropertyNaming.underline())))
@@ -206,10 +243,12 @@ class JsonConventionsTest extends AbstractEndToEndTest {
                         view.json().path("data").toJson(), UnderlineDto.class))
                 .build();
 
+        // when
         // 端点返回的 data 是 {orderNo, amount}；下划线约定下 orderNo → order_no
         ExchangeResult<UnderlineDto> result = client.execute(
                 HttpRequestSpec.get("/fake/orders").query("orderNo", "X1"), UnderlineDto.class);
 
+        // then
         // 响应字段是驼峰 orderNo，下划线约定期望 order_no，因此读不到——这验证约定确实生效
         assertThat(result.getData().getOrderNo()).isNull();
     }
