@@ -23,6 +23,16 @@
             <version>${banyan.version}</version>
         </dependency>
         <dependency>
+            <groupId>cn.kennylee.banyan</groupId>
+            <artifactId>banyan-sign-client</artifactId>
+            <version>${banyan.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>cn.kennylee.banyan</groupId>
+            <artifactId>banyan-sign-openapi</artifactId>
+            <version>${banyan.version}</version>
+        </dependency>
+        <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>

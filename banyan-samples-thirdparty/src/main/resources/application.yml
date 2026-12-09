@@ -83,3 +83,56 @@ banyan:
     #   超时与退避不得为负；retry.max-attempts >= 1；retry.max-auth-retries >= 0
     #   retry.backoff-multiplier >= 1.0；logging.max-body-length >= 1；snapshot.body-limit >= 1B
     #   fallback.on 与 logging.*-level 必须是合法枚举值
+
+  # banyan-sign-openapi 配置：通知样例的防重签名，服务端用同一套密钥验签。
+  # 完整默认值与注释见 banyan-sign-openapi 模块的 banyan-sign-openapi.yml。
+  openapi-sign:
+    enabled: true                          # 模块总开关，默认 true
+    encrypted: false                       # 通知样例只验签不加密，默认 true
+    window: 5m                             # 验签时间窗口，默认 5m
+    keys:
+      notice-app: notice-secret            # keyId → secret，仅样例使用
+
+    # 合法值约束（违反时应用启动失败，不静默降级）：
+    #   超时与退避不得为负；retry.max-attempts >= 1；retry.max-auth-retries >= 0
+    #   retry.backoff-multiplier >= 1.0；logging.max-body-length >= 1；snapshot.body-limit >= 1B
+    #   fallback.on 与 logging.*-level 必须是合法枚举值
+
+# —— 订单平台适配器样例的第三方配置 ——
+# 由 adapter/OrderPlatformConfiguration 装配成 ThirdPartyClient 与 OrderAdapter；
+# 域名与密钥只在这里声明一次，适配器从 paths 取各接口路径。
+order:
+  platform:
+    base-url: ${ORDER_PLATFORM_BASE_URL:http://127.0.0.1:18780}   # 平台域名
+    app-key: demo-ak                                             # 平台分配的 appKey，随请求发送
+    app-secret: demo-sk                                          # 平台分配的 appSecret，只用于本地签名，不发送
+    paths:
+      query: /fake/order/query                                   # 订单查询：POST JSON
+      create: /fake/order/create                                 # 订单创建：POST JSON
+      submit: /fake/order/submit                                 # 订单提交：POST JSON，写操作不重试
+      cancel: /fake/order/cancel                                 # 订单取消：POST JSON，不可降级
+      list: /fake/order/list                                     # 订单列表：GET 查询参数
+
+# —— 物流平台适配器样例的第三方配置 ——
+# 与订单平台并列的第二个客户端：静态令牌鉴权、驼峰 JSON、success 布尔判定；
+# 创建用表单 POST，删除用 DELETE。
+logistics:
+  platform:
+    base-url: ${LOGISTICS_PLATFORM_BASE_URL:http://127.0.0.1:18780}   # 平台域名
+    api-token: demo-token                                             # 平台分配的接口令牌，随请求头发送
+    paths:
+      create: /fake/logistics/shipment                                # 创建运单：POST 表单
+      delete: /fake/logistics/shipment                                # 删除运单：DELETE
+      query: /fake/logistics/shipment                                 # 查询运单：GET 查询参数
+
+# —— 通知平台适配器样例的第三方配置 ——
+# 第三个客户端：不鉴权，额外请求头 X-Notice，用 banyan-sign 做防重签名；
+# 假服务端用同一套密钥与 @OpenApiSigned 验签。
+notice:
+  platform:
+    base-url: ${NOTICE_PLATFORM_BASE_URL:http://127.0.0.1:18780}   # 平台域名
+    key-id: notice-app                                            # 签名密钥标识
+    secret: notice-secret                                         # 签名密钥，只用于本地签名，不发送
+    notice: push                                                  # 额外请求头 X-Notice 的值
+    paths:
+      notify: /fake/notice                                        # 通知推送：POST JSON

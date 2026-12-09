@@ -1,9 +1,11 @@
 package cn.kennylee.banyan.samples.thirdparty.fake;
 
+import cn.kennylee.banyan.openapi.sign.annotation.OpenApiSigned;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -14,7 +16,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -35,6 +40,10 @@ public class FakeThirdPartyController {
 
     /** 令牌失效业务码。 */
     public static final String TOKEN_INVALID_CODE = "400001";
+
+    /** 回显的请求头：鉴权、签名与令牌相关。 */
+    private static final Set<String> ECHO_HEADERS = Set.of(
+            "token", "sign", "authorization", "x-app-key", "x-sign", "x-timestamp");
 
     /** 当前令牌版本。 */
     private final AtomicInteger tokenVersion = new AtomicInteger();
@@ -79,6 +88,26 @@ public class FakeThirdPartyController {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("error", "internal");
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
+    }
+
+    /**
+     * 业务码失败（POST 版本，供 POST 接口的适配器样例使用）。
+     *
+     * @return 业务失败响应
+     */
+    @PostMapping("/biz-fail")
+    public Map<String, Object> bizFailPost() {
+        return bizFail();
+    }
+
+    /**
+     * 服务器失败（POST 版本，供 POST 接口的适配器样例使用）。
+     *
+     * @return 500 响应
+     */
+    @PostMapping("/server-fail")
+    public ResponseEntity<Map<String, Object>> serverFailPost() {
+        return serverFail();
     }
 
     /**
@@ -167,13 +196,143 @@ public class FakeThirdPartyController {
         data.put("body", body);
         Map<String, String> headerCopy = new LinkedHashMap<>();
         headers.forEach((name, value) -> {
-            if (name.equalsIgnoreCase("token") || name.equalsIgnoreCase("sign")
-                    || name.equalsIgnoreCase("authorization")) {
+            if (ECHO_HEADERS.contains(name.toLowerCase(Locale.ROOT))) {
                 headerCopy.put(name, value);
             }
         });
         data.put("headers", headerCopy);
         return success(data);
+    }
+
+    /**
+     * 订单查询：POST JSON 请求体。
+     *
+     * @return 成功响应
+     */
+    @PostMapping("/order/query")
+    public Map<String, Object> orderQuery() {
+        return success(Map.of("order_no", "X1", "amount", 100));
+    }
+
+    /**
+     * 订单创建：POST JSON 请求体。
+     *
+     * @return 成功响应
+     */
+    @PostMapping("/order/create")
+    public Map<String, Object> orderCreate() {
+        return success(Map.of("order_no", "NEW-1", "amount", 200));
+    }
+
+    /**
+     * 订单提交：写操作，供适配器演示接口级关闭普通重试。
+     *
+     * @return 成功响应
+     */
+    @PostMapping("/order/submit")
+    public Map<String, Object> orderSubmit() {
+        return success(Map.of("order_no", "SUB-1", "amount", 300));
+    }
+
+    /**
+     * 订单列表：GET 查询参数。
+     *
+     * @return 成功响应，data 为订单数组
+     */
+    @GetMapping("/order/list")
+    public Map<String, Object> orderList() {
+        return success(List.of(
+                Map.of("order_no", "X1", "amount", 100),
+                Map.of("order_no", "X2", "amount", 120)));
+    }
+
+    /**
+     * 订单取消：POST JSON 请求体。
+     *
+     * @return 成功响应
+     */
+    @PostMapping("/order/cancel")
+    public Map<String, Object> orderCancel() {
+        return success(Map.of("cancelled", true));
+    }
+
+    /**
+     * 创建运单：POST 表单（{@code application/x-www-form-urlencoded}）。
+     *
+     * @return 成功响应，成功标志是 success 布尔字段
+     */
+    @PostMapping("/logistics/shipment")
+    public Map<String, Object> createShipment() {
+        return Map.of("success", true,
+                "data", Map.of("shipmentNo", "S1", "status", "CREATED"));
+    }
+
+    /**
+     * 删除运单：DELETE。
+     *
+     * @return 成功响应
+     */
+    @DeleteMapping("/logistics/shipment")
+    public Map<String, Object> deleteShipment() {
+        return Map.of("success", true, "data", Map.of("deleted", true));
+    }
+
+    /**
+     * 查询运单：GET + 查询参数。
+     *
+     * @param shipmentNo 运单号
+     * @return 成功响应
+     */
+    @GetMapping("/logistics/shipment")
+    public Map<String, Object> queryShipment(@RequestParam(defaultValue = "S1") String shipmentNo) {
+        return Map.of("success", true,
+                "data", Map.of("shipmentNo", shipmentNo, "status", "IN_TRANSIT"));
+    }
+
+    /**
+     * 物流业务失败：HTTP 200 但 success=false。
+     *
+     * @return 业务失败响应
+     */
+    @PostMapping("/logistics/fail")
+    public Map<String, Object> logisticsFail() {
+        return Map.of("success", false, "code", "L001", "msg", "运单不存在");
+    }
+
+    /**
+     * 物流回显：请求体与请求头原样返回，供测试断言表单编码与令牌头。
+     *
+     * @param body    请求体
+     * @param headers 请求头
+     * @return 成功响应，data 含 body 与 headers
+     */
+    @PostMapping("/logistics/echo")
+    public Map<String, Object> logisticsEcho(@RequestBody(required = false) String body,
+                                             @RequestHeader Map<String, String> headers) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("body", body == null ? "" : body);
+        data.put("headers", headers);
+        return Map.of("success", true, "data", data);
+    }
+
+    /**
+     * 通知推送：由 sign 模块的拦截器验签，验签失败不会进入本方法。
+     *
+     * @param body   明文请求体
+     * @param notice 额外请求头
+     * @param nonce  防重随机串
+     * @return 成功响应，回显收到的内容
+     */
+    @PostMapping("/notice")
+    @OpenApiSigned
+    public Map<String, Object> notice(@RequestBody(required = false) String body,
+                                      @RequestHeader(value = "X-Notice", required = false) String notice,
+                                      @RequestHeader(value = "X-Banyan-Nonce", required = false) String nonce) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("received", body == null ? "" : body);
+        data.put("notice", notice);
+        data.put("nonce", nonce);
+        return Map.of("success", true, "data", data);
     }
 
     /**

@@ -13,7 +13,9 @@
 - **日志三层**：摘要、请求头、报文各自可配级别；脱敏覆盖请求头、地址查询参数、JSON 报文字段（含转义形式），每项都有开关。
 - **JSON 约定**：命名策略、日期时间格式、null 处理、未知字段处理、Long 精度、键排序六项按第三方生效；同一实体可混用驼峰与下划线。
 - **扩展点可用**：用 `HttpURLConnection` 手写的自定义传输、用 lambda 手写的自定义重试策略都能跑通全部端点，**不引入任何第三方 HTTP 客户端库或重试库**。
-- **适配器层可用**：[`OrderAdapter`](src/main/java/cn/kennylee/banyan/samples/thirdparty/adapter/OrderAdapter.java) 示范应用侧怎么持有客户端、拼业务请求、把两类失败翻译成自己的异常。
+- **适配器层可用**：[`OrderPlatformProperties`](src/main/java/cn/kennylee/banyan/samples/thirdparty/adapter/order/OrderPlatformProperties.java) + [`OrderPlatformConfiguration`](src/main/java/cn/kennylee/banyan/samples/thirdparty/adapter/order/OrderPlatformConfiguration.java) 从 yml 装配客户端与适配器；[`OrderAdapter`](src/main/java/cn/kennylee/banyan/samples/thirdparty/adapter/order/OrderAdapter.java) 按接口提供业务方法（POST JSON、GET 查询参数、签名、失败翻译）。
+- **两个客户端并存**：订单平台（签名 + JSON）与物流平台（静态令牌 + 表单）并排，展示不同第三方约定的装配差异；物流平台还覆盖表单 POST 与 DELETE 请求。
+- **第三个平台不鉴权**：通知平台不配鉴权、额外带 `X-Notice` 头，用 `banyan-sign` 做防重签名，并由假服务端 `@OpenApiSigned` 真实验签。
 
 ## 二、启动
 
@@ -37,6 +39,18 @@ SERVER_PORT=18780 mvn -pl banyan-samples-thirdparty spring-boot:run
 | `GET /fake/binary` | 二进制响应 |
 | `POST /fake/echo` | 回显请求：请求体与关键请求头原样返回 |
 | `GET /fake/token-requests` | 令牌请求次数 |
+| `POST /fake/order/query` | 订单查询：POST JSON 请求体 |
+| `POST /fake/order/create` | 订单创建：POST JSON 请求体 |
+| `GET /fake/order/list` | 订单列表：GET 查询参数 |
+| `POST /fake/order/cancel` | 订单取消：POST JSON 请求体 |
+| `POST /fake/biz-fail` | 业务码失败（POST 版本，供适配器样例使用） |
+| `POST /fake/server-fail` | 服务器失败（POST 版本，供适配器样例使用） |
+| `POST /fake/logistics/shipment` | 创建运单：POST 表单 |
+| `GET /fake/logistics/shipment` | 查询运单：GET 查询参数 |
+| `DELETE /fake/logistics/shipment` | 删除运单：DELETE |
+| `POST /fake/logistics/fail` | 物流业务失败：HTTP 200 + `success=false` |
+| `POST /fake/logistics/echo` | 物流回显：表单体与请求头 |
+| `POST /fake/notice` | 通知推送：`@OpenApiSigned` 验签，回显报文、额外请求头与签名随机串 |
 
 测试用例不依赖这个端口：它们用 `SpringApplicationBuilder` 在随机端口拉起服务端，测完关闭。
 
@@ -84,7 +98,11 @@ SERVER_PORT=18780 mvn -pl banyan-samples-thirdparty spring-boot:run
 | `CustomTransportTest` | 自定义传输（`HttpURLConnection` 手写）跑通全部端点；收到正确的待发请求；计时仍由流程给出；业务失败 / HTTP 500 / 二进制 / 表单 / 文本；鉴权与签名仍由流程注入；重试、降级、日志仍由流程提供；失败归类正确；不引入第三方 HTTP 客户端库 |
 | `CustomRetryStrategyTest` | 自定义重试策略（lambda 手写）跑通成功、重试、令牌失效；不重试业务失败；快照记录每次尝试；降级与日志仍由流程提供；流程侧硬上限对失控策略生效；策略拿到的重试设置与硬上限正确；判定要求失效令牌；不引入第三方重试库 |
 | `AutoConfigurationTest` | 正常加载五个默认 bean；总开关关闭时不注册任何 bean；自定义传输 / 重试策略 / JSON 编解码 / 日志输出 bean 覆盖默认；缺 Jackson 时跳过装配且应用正常启动；配置非法时启动失败；客户端未设超时取配置默认值；客户端设置覆盖默认值；工厂构造的客户端用默认编解码 |
-| `OrderAdapterTest` | 适配器返回业务视图；成功时也能取快照；业务失败翻译成 `OrderBizException`（第三方码保留）；服务器失败与连接失败翻译成 `OrderResultUnknownException` |
+| `OrderAdapterTest` | 配置类装配适配器；POST JSON 查询与创建、GET 列表、取消；成功也能取快照；业务失败翻译成 `OrderBizException`；服务器失败与连接失败翻译成 `OrderResultUnknownException` |
+| `OrderPlatformConfigurationTest` | 客户端与适配器由配置类注册为 bean；appKey、时间戳与签名随请求发送；JSON 按平台要求转下划线；appSecret 不出现在请求里 |
+| `LogisticsAdapterTest` | 表单 POST 创建、GET 查询、DELETE 删除；`success=false` 翻译成业务失败；服务器失败与连接失败翻译成结果未知 |
+| `LogisticsPlatformConfigurationTest` | bean 注册；静态令牌随请求发送；表单体是 urlencoded 键值对且 Content-Type 正确 |
+| `NoticeAdapterTest` | 不鉴权 + 额外请求头 + `banyan-sign` 防重签名；服务端验签通过；每次调用 nonce 不同；错误密钥被拒绝 |
 
 ## 五、测试
 
@@ -108,27 +126,336 @@ mvn -pl banyan-samples-thirdparty -Dtest=CustomTransportTest test
 
 ## 六、适配器层怎么写
 
-库提供的是「每个第三方一个客户端」；应用侧通常再包一层适配器，把第三方契约挡在业务代码之外。样例的 [`OrderAdapter`](src/main/java/cn/kennylee/banyan/samples/thirdparty/adapter/OrderAdapter.java) 就是这一层。
+真实项目里第三方接入分两层：**客户端**封装协议（域名、密钥、签名、JSON 约定、重试），**适配器**封装业务（每个接口一个方法）。业务代码只注入适配器。
 
-适配器只做三件事：
+样例按平台分包，一个包一个适配器：
 
-1. **拼请求**：每个业务方法把路径、查询参数、请求体组装成 `HttpRequestSpec`；
-2. **翻译失败**：业务失败 → 自己的 `OrderBizException`；结果未知（超时 / 5xx / 解析失败）→ 自己的 `OrderResultUnknownException`，提示调用方先查单；
-3. **收敛结果**：把响应还原成应用自己的业务对象 `OrderView`。
-
-鉴权、签名、成功判定、错误分类、响应解包、重试、令牌失效刷新、降级、日志与快照，全部在客户端 definition 里声明一次，适配器不重复。
-
-客户端通常由 `ThirdPartyClientFactory` 构造：
-
-```java
-ThirdPartyClient client = factory.builder("order-platform")
-        .baseUrl("https://api.example.com")
-        .successWhen(response -> "0".equals(response.json().path("code").asText()))
-        .responseDecoder((view, shape, codec) ->
-                codec.fromJson(view.json().path("data").toJson(), OrderView.class))
-        .build();
-
-OrderAdapter adapter = new OrderAdapter(client, "/orders");
+```text
+adapter/
+├── order/        OrderAdapter       签名鉴权、下划线 JSON、POST JSON 与 GET
+├── logistics/    LogisticsAdapter   静态令牌、表单 POST、DELETE
+├── notice/       NoticeAdapter      不鉴权、X-Notice、sign 模块防重签名
+└── support/      公共失败翻译与解包
 ```
 
-业务代码只依赖 `OrderAdapter`；需要原始报文时用 `queryOrderWithSnapshot`，异常里也能通过 `getSnapshot()` 取到。
+| 平台 | 适配器 | 客户端定义的差异 | 详解 |
+|---|---|---|---|
+| 订单 | `order/OrderAdapter` | appKey + 时间戳 + 签名；下划线 JSON；POST JSON、GET | 本节 |
+| 物流 | `logistics/LogisticsAdapter` | 静态令牌；表单 POST、DELETE；`success` 布尔判定 | 第七节 |
+| 通知 | `notice/NoticeAdapter` | 不鉴权；额外 `X-Notice` 头；`banyan-sign` 防重签名 | 第十节 |
+
+三个适配器分别由 `OrderPlatformConfiguration`、`LogisticsPlatformConfiguration`、`NoticePlatformConfiguration` 注册为 bean，业务代码只注入适配器。下面以订单平台为例说明写法，其余两个只是客户端约定不同。
+
+### 1. 配置与客户端：一个 bean 声明一次
+
+[`OrderPlatformProperties`](src/main/java/cn/kennylee/banyan/samples/thirdparty/adapter/order/OrderPlatformProperties.java) 从 yml 读域名、appKey、appSecret 与各接口路径：
+
+```yaml
+order:
+  platform:
+    base-url: https://api.example.com
+    app-key: your-app-key
+    app-secret: your-app-secret
+    paths:
+      query: /order/query
+      create: /order/create
+      cancel: /order/cancel
+      list: /order/list
+```
+
+[`OrderPlatformConfiguration`](src/main/java/cn/kennylee/banyan/samples/thirdparty/adapter/order/OrderPlatformConfiguration.java) 用它们装配客户端，并把适配器也注册成 bean：
+
+```java
+@Bean
+ThirdPartyClient orderPlatformClient(ThirdPartyClientFactory factory, OrderPlatformProperties properties) {
+    return factory.builder("order-platform")
+            .baseUrl(properties.getBaseUrl())
+            .jsonOptions(JsonOptions.defaults().naming(PropertyNaming.underline()))
+            .requestSigner(request -> {
+                String timestamp = String.valueOf(System.currentTimeMillis());
+                request.header("X-App-Key", properties.getAppKey());
+                request.header("X-Timestamp", timestamp);
+                request.header("X-Sign", sign(properties.getAppSecret(), request.method(),
+                        request.baseUri().getPath(), timestamp));
+            })
+            .successWhen(response -> "0".equals(response.json().path("code").asText()))
+            .errorClassifier(OrderPlatformConfiguration::classify)
+            .responseDecoder(ResponsePayload::decodeData)
+            .retry(RetrySettings.defaults().maxAttempts(2))
+            .build();
+}
+
+@Bean
+OrderAdapter orderAdapter(@Qualifier("orderPlatformClient") ThirdPartyClient client,
+                          OrderPlatformProperties properties) {
+    return new OrderAdapter(client, properties);
+}
+```
+
+要点：
+
+- **多个客户端并存时按 bean 名注入**：同一上下文里有多个 `ThirdPartyClient` 时，Spring 无法按类型区分，`@Bean` 方法参数必须用 `@Qualifier("orderPlatformClient")` 指定；方法名就是 bean 名；
+- 域名与密钥只在这里出现一次，appSecret 不随请求发送；
+- 签名每次尝试重新计算，重试时时间戳不过期；
+- `successWhen` 判定业务码，`errorClassifier` 把业务码翻译成失败类别（令牌失效、限流、业务失败），没有业务码时交回流程按 HTTP 状态判定；
+- `decodeData` 统一取 `data` 字段，列表接口按泛型还原。
+
+### 2. 适配器：每个接口一个方法
+
+[`OrderAdapter`](src/main/java/cn/kennylee/banyan/samples/thirdparty/adapter/order/OrderAdapter.java) 持有客户端与配置，路径从 `properties.getPaths()` 取——新增接口只加方法，不用再注入路径：
+
+| 方法 | 请求形态 | 说明 |
+|---|---|---|
+| `queryOrder(OrderQueryReq)` | POST + JSON 请求体 | 入参是请求对象 |
+| `createOrder(CreateOrderReq)` | POST + JSON 请求体 | 带日志坐标 |
+| `submitOrder(CreateOrderReq)` | POST + JSON 请求体 | 写操作：`maxAttempts(1)` 关闭普通重试，令牌失效重试仍生效 |
+| `listOrders(OrderListQuery)` | GET + 查询参数 | 返回 `List<OrderView>` |
+| `cancelOrder(CancelOrderReq)` | POST + JSON，`noFallback()` | 写操作不降级 |
+
+```java
+public OrderView createOrder(CreateOrderReq request) {
+    return translate(() -> client.execute(
+            HttpRequestSpec.post(properties.getPaths().getCreate())
+                    .body(request)
+                    .logCoordinate("订单创建"),
+            OrderView.class)).getData();
+}
+```
+
+### 3. 失败翻译与快照
+
+`translate` 把库的两类异常翻成应用自己的异常：
+
+- 业务失败 → `OrderBizException`，带第三方码与消息；
+- 结果未知（超时 / 5xx / 解析失败 / 连接失败）→ `OrderResultUnknownException`，提示先查单，不能当作没发生直接重发。
+
+成功与失败都能从快照取原始报文：业务代码通常只用 `queryOrder`，排查时用 `queryOrderWithSnapshot`，异常里通过 `getSnapshot()` 取到。
+
+## 七、第二个客户端：表单 POST 与 DELETE
+
+[`LogisticsPlatformConfiguration`](src/main/java/cn/kennylee/banyan/samples/thirdparty/adapter/logistics/LogisticsPlatformConfiguration.java) 与订单平台并列，展示另一套第三方约定：
+
+| 差异点 | 订单平台 | 物流平台 |
+|---|---|---|
+| 鉴权 | appKey + 时间戳 + 签名 | 静态令牌 `X-Api-Token` |
+| JSON 命名 | 下划线 | 驼峰（默认） |
+| 成功判定 | `code=0` | `success=true` |
+| 失败码 | `code` 分级 | `success=false` + `code` |
+| 请求形态 | POST JSON、GET 查询参数 | POST 表单、DELETE、GET |
+
+适配器方法与请求形态：
+
+| 方法 | 形态 |
+|---|---|
+| `createShipment(ShipmentCreateForm)` | POST 表单（`application/x-www-form-urlencoded`） |
+| `queryShipment(String)` | GET + 查询参数 |
+| `deleteShipment(String)` | DELETE + 查询参数 |
+
+表单接口的适配器写法：入参对象自己转成有序键值对。
+
+```java
+public ShipmentView createShipment(ShipmentCreateForm form) {
+    return translate(() -> client.execute(
+            HttpRequestSpec.post(properties.getPaths().getCreate())
+                    .form(form.toForm())
+                    .logCoordinate("创建运单"),
+            ShipmentView.class)).getData();
+}
+```
+
+失败翻译复用通用异常 [`AdapterCallException`](src/main/java/cn/kennylee/banyan/samples/thirdparty/adapter/support/AdapterCallException.java)：`isResultUnknown()` 区分「第三方明确拒绝」与「结果未知，先查询确认」。需求简单的平台不必每家各写一套异常。
+
+## 八、日志：请求、请求头与响应在哪里打
+
+**不需要在适配器或配置类里写日志代码。** 每次尝试由流程统一输出三层日志，适配器只用 `logCoordinate("订单查询")` 给这条链路加业务坐标。
+
+一次调用的顺序（日志触发点都在流程里，不在适配器）：
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as OrderAdapter
+    participant C as ThirdPartyClient<br/>(DefaultThirdPartyClient)
+    participant L as ExchangeLogging
+    participant G as ExchangeLogger<br/>(Slf4jExchangeLogger)
+    participant H as ExchangeHttpClient<br/>(JdkExchangeHttpClient)
+
+    A->>C: execute(spec, OrderView.class)
+    C->>C: toMutableRequest / applyAuth / requestSigner
+    C->>C: toRawRequest（序列化 body）
+    C->>L: requestSent(prefix, rawRequest, url)
+    L->>G: [请求] 方法 + 地址
+    L->>G: [请求头] 多值头（脱敏）
+    L->>G: [请求体] 原始报文（截断）
+    C->>H: send(rawRequest)
+    H-->>C: RawResponse
+    C->>L: attemptResponse(prefix, rawRequest, rawResponse, bodyText)
+    L->>G: [响应头] 多值头
+    L->>G: [响应体] 原始报文（截断）
+    C->>C: classify（成功 / 业务失败 / 服务器失败）
+    alt 可重试且未超预算
+        C->>L: retry(prefix, attemptNumber, category)
+        L->>G: [重试] WARN
+        C->>C: 退避后重新组装、重新签名
+    end
+    C->>L: summary(snapshot, failure, result)
+    L->>G: [摘要] INFO / WARN / ERROR
+    alt 服务器类失败且配置了降级
+        C->>L: fallbackApplied(prefix, category, reason)
+        L->>G: [降级] WARN
+    end
+    C-->>A: ExchangeResult 或 ThirdPartyException
+```
+
+具体位置：
+
+| 日志 | 触发点 |
+|---|---|
+| `[请求]` `[请求头]` `[请求体]` | `DefaultThirdPartyClient.AttemptOperation#attempt` 第 4 步前，`logging.requestSent(...)` |
+| `[响应头]` `[响应体]` | 同上，`transport.send(...)` 返回后，`logging.attemptResponse(...)` |
+| `[重试]` | 同一次尝试判定为可重试后，`logging.retry(...)` |
+| `[摘要]` | `execute(...)` 层每次调用结束，`logging.summary(...)` |
+| `[降级]` | `execute(...)` 层降级生效或失败时 |
+
+`DefaultThirdPartyClient` 里看不到 `log.info` 是刻意分层：它只调 `ExchangeLogging`，由后者做格式化、脱敏与级别判断，再交给 `ExchangeLogger`；默认实现 `Slf4jExchangeLogger` 才真正调用 slf4j。要换成自己的日志通道（例如推送到消息队列）时，实现 `ExchangeLogger` 即可，流程不动。
+
+三层日志的级别与配置：
+
+| 层 | 内容 | 默认级别 | 配置项 |
+|---|---|---|---|
+| 摘要 | 方法、地址、状态码、耗时、尝试次数、结果与失败类别 | `INFO` | `logging.summary-level` |
+| 请求头 / 响应头 | 多值头，按名单脱敏 | `DEBUG` | `logging.header-level` |
+| 请求体 / 响应体 | 原始报文，按长度截断、按字段脱敏 | `DEBUG` | `logging.body-level` |
+
+日志类别固定为 `摘要` / `请求` / `请求头` / `请求体` / `响应头` / `响应体` / `重试` / `降级`，logger 名是 `cn.kennylee.banyan.thirdparty.exchange`。
+
+**排查时想看报文**，二选一：
+
+```yaml
+banyan:
+  thirdparty:
+    logging:
+      header-level: INFO   # 默认 DEBUG
+      body-level: INFO     # 默认 DEBUG
+```
+
+或在 logback 里单独调这个 logger：
+
+```xml
+<logger name="cn.kennylee.banyan.thirdparty.exchange" level="DEBUG"/>
+```
+
+实际输出示意（请求头按默认名单脱敏）：
+
+```text
+[摘要] exchangeId=3f9a1c02 坐标=订单查询 order-platform POST https://api.example.com/order/query → 200 耗时=12ms 总耗时=13ms 尝试=1（普通上限=2，AUTH重试=0） 结果=成功
+[请求] exchangeId=3f9a1c02 坐标=订单查询 → POST https://api.example.com/order/query
+[请求头] exchangeId=3f9a1c02 坐标=订单查询 X-App-Key=[***] X-Timestamp=[1796800000000] Content-Type=[application/json;charset=UTF-8]
+[请求体] exchangeId=3f9a1c02 坐标=订单查询 {"order_no":"X1"}
+[响应头] exchangeId=3f9a1c02 坐标=订单查询 Content-Type=[application/json;charset=UTF-8]
+[响应体] exchangeId=3f9a1c02 坐标=订单查询 {"code":"0","msg":"ok","data":{"order_no":"X1","amount":100}}
+```
+
+说明：
+
+- 日志脱敏只管输出，**快照永远保留原始值**：成功结果与异常都能通过 `getSnapshot()` 取到未打码的报文，不受日志级别影响；
+- 查询参数与 JSON 报文字段的脱敏名单在 core 的 `ExchangeLogOptions`，按客户端配置：`maskedQueryParams(...)`、`maskedBodyFields(...)`、`withoutMasking()`；yml 里的 `logging.masked-headers` 只管请求头；
+- 排查完记得把级别调回，避免生产打全量报文。
+
+完整场景见 `LoggingTest`（22 个用例）。
+
+## 九、替换 HTTP 传输
+
+传输层是 `ExchangeHttpClient` 接口，只有一个方法：
+
+```java
+RawResponse send(RawRequest request);
+```
+
+它只负责三件事：按待发请求发出请求；把状态码、响应头、响应体字节填进 `RawResponse`；失败时抛 `TransportException`。**不解析响应、不判定业务码、不重试、不打日志**——这些仍由流程完成，耗时也由流程测量，所以换任何 HTTP 客户端都自动获得重试、降级、日志与快照。
+
+### 全局替换：注册一个 bean
+
+自动装配的默认传输带 `@ConditionalOnMissingBean`，注册自己的实现即可整体替换：
+
+```java
+@Bean
+ExchangeHttpClient myHttpClient() {
+    return new UrlConnectionTransport();
+}
+```
+
+### 按客户端替换：builder
+
+只有某个第三方要用别的客户端时，在它的 definition 上指定：
+
+```java
+return factory.builder("order-platform")
+        .baseUrl(properties.getBaseUrl())
+        .transport(new UrlConnectionTransport())
+        .build();
+```
+
+### 例子
+
+[`UrlConnectionTransport`](src/test/java/cn/kennylee/banyan/samples/thirdparty/UrlConnectionTransport.java) 用 JDK 自带的 `HttpURLConnection` 手写了一份传输，不引入任何第三方 HTTP 客户端库；[`CustomTransportTest`](src/test/java/cn/kennylee/banyan/samples/thirdparty/CustomTransportTest.java) 用它跑通全部端点，并断言鉴权、签名、重试、降级、日志、失败归类仍由流程提供。
+
+## 十、不鉴权、额外请求头与防重签名
+
+[`NoticeAdapter`](src/main/java/cn/kennylee/banyan/samples/thirdparty/adapter/notice/NoticeAdapter.java) 是第三个适配器，覆盖前两个没有的场景。
+
+### 不鉴权
+
+两种写法：
+
+- **整个平台不鉴权**：definition 里不配 `tokenSupplier` / `authApplier`，通知平台就是这样；
+- **单个接口不鉴权**：`HttpRequestSpec.get(...).skipAuth()`，该请求既不注入令牌也不执行签名（`EndToEndExchangeTest#skipAuthDoesNotInjectToken` 有覆盖）。
+
+### 额外请求头
+
+在 `requestSigner` 里直接加：
+
+```java
+request.header("X-Notice", properties.getNotice());
+```
+
+### 防重签名：接 `banyan-sign`
+
+客户端用 `banyan-sign-client` 的 `OpenApiRequestSigner`：
+
+```java
+OpenApiRequestSigner signer = OpenApiRequestSigner.builder()
+        .keyId(properties.getKeyId())
+        .secret(properties.getSecret())
+        .plainBody()                 // 只签名，不加密报文
+        .build();
+
+return factory.builder("notice-platform")
+        .baseUrl(properties.getBaseUrl())
+        .requestSigner(request -> {
+            request.header("X-Notice", properties.getNotice());
+            SignedRequest signed = signer.sign(unsigned(request));
+            signed.headers().forEach(request::header);   // X-Banyan-* 签名头
+        })
+        .successWhen(response -> response.json().path("success").asBoolean())
+        .responseDecoder(ResponsePayload::decodeData)
+        .build();
+```
+
+三个要点：
+
+1. **签名对最终发送的原文计算**，所以适配器用 `bodyText(json, "application/json")` 传已序列化的报文，而不是 bean——避免签名与发送各序列化一次导致不一致；
+2. **每次尝试都重新签名**：重试时时间戳与 nonce 都会变化，服务端的防重校验不会误杀；
+3. **服务端真实验签**：假服务端的 `/fake/notice` 标了 `@OpenApiSigned`，配置在 `application.yml` 的 `banyan.openapi-sign.keys`。测试 `wrongSecretIsRejected` 用错误密钥调用会被拒绝，证明不是只发头不校验。
+
+适配器本身只做拼请求与失败翻译：
+
+```java
+public NoticeReceipt notify(String payload) {
+    return translate(() -> client.execute(
+            HttpRequestSpec.post(properties.getPaths().getNotify())
+                    .bodyText(payload, "application/json")
+                    .logCoordinate("通知推送"),
+            NoticeReceipt.class)).getData();
+}
+```

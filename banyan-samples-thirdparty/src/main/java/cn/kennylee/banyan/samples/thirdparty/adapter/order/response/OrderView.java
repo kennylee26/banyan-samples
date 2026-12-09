@@ -1,4 +1,4 @@
-package cn.kennylee.banyan.samples.thirdparty.adapter;
+package cn.kennylee.banyan.samples.thirdparty.adapter.order.response;
 
 /**
  * 订单平台给应用侧的业务返回对象。

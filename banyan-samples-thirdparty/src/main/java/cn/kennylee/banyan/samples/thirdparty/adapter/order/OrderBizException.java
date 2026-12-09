@@ -1,4 +1,4 @@
-package cn.kennylee.banyan.samples.thirdparty.adapter;
+package cn.kennylee.banyan.samples.thirdparty.adapter.order;
 
 import cn.kennylee.banyan.thirdparty.exchange.ExchangeSnapshot;
 import cn.kennylee.banyan.thirdparty.failure.ThirdPartyBusinessException;
