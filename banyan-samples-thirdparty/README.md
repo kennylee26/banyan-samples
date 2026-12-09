@@ -13,6 +13,7 @@
 - **日志三层**：摘要、请求头、报文各自可配级别；脱敏覆盖请求头、地址查询参数、JSON 报文字段（含转义形式），每项都有开关。
 - **JSON 约定**：命名策略、日期时间格式、null 处理、未知字段处理、Long 精度、键排序六项按第三方生效；同一实体可混用驼峰与下划线。
 - **扩展点可用**：用 `HttpURLConnection` 手写的自定义传输、用 lambda 手写的自定义重试策略都能跑通全部端点，**不引入任何第三方 HTTP 客户端库或重试库**。
+- **适配器层可用**：[`OrderAdapter`](src/main/java/cn/kennylee/banyan/samples/thirdparty/adapter/OrderAdapter.java) 示范应用侧怎么持有客户端、拼业务请求、把两类失败翻译成自己的异常。
 
 ## 二、启动
 
@@ -83,6 +84,7 @@ SERVER_PORT=18780 mvn -pl banyan-samples-thirdparty spring-boot:run
 | `CustomTransportTest` | 自定义传输（`HttpURLConnection` 手写）跑通全部端点；收到正确的待发请求；计时仍由流程给出；业务失败 / HTTP 500 / 二进制 / 表单 / 文本；鉴权与签名仍由流程注入；重试、降级、日志仍由流程提供；失败归类正确；不引入第三方 HTTP 客户端库 |
 | `CustomRetryStrategyTest` | 自定义重试策略（lambda 手写）跑通成功、重试、令牌失效；不重试业务失败；快照记录每次尝试；降级与日志仍由流程提供；流程侧硬上限对失控策略生效；策略拿到的重试设置与硬上限正确；判定要求失效令牌；不引入第三方重试库 |
 | `AutoConfigurationTest` | 正常加载五个默认 bean；总开关关闭时不注册任何 bean；自定义传输 / 重试策略 / JSON 编解码 / 日志输出 bean 覆盖默认；缺 Jackson 时跳过装配且应用正常启动；配置非法时启动失败；客户端未设超时取配置默认值；客户端设置覆盖默认值；工厂构造的客户端用默认编解码 |
+| `OrderAdapterTest` | 适配器返回业务视图；成功时也能取快照；业务失败翻译成 `OrderBizException`（第三方码保留）；服务器失败与连接失败翻译成 `OrderResultUnknownException` |
 
 ## 五、测试
 
@@ -103,3 +105,30 @@ mvn -pl banyan-samples-thirdparty test
 ```bash
 mvn -pl banyan-samples-thirdparty -Dtest=CustomTransportTest test
 ```
+
+## 六、适配器层怎么写
+
+库提供的是「每个第三方一个客户端」；应用侧通常再包一层适配器，把第三方契约挡在业务代码之外。样例的 [`OrderAdapter`](src/main/java/cn/kennylee/banyan/samples/thirdparty/adapter/OrderAdapter.java) 就是这一层。
+
+适配器只做三件事：
+
+1. **拼请求**：每个业务方法把路径、查询参数、请求体组装成 `HttpRequestSpec`；
+2. **翻译失败**：业务失败 → 自己的 `OrderBizException`；结果未知（超时 / 5xx / 解析失败）→ 自己的 `OrderResultUnknownException`，提示调用方先查单；
+3. **收敛结果**：把响应还原成应用自己的业务对象 `OrderView`。
+
+鉴权、签名、成功判定、错误分类、响应解包、重试、令牌失效刷新、降级、日志与快照，全部在客户端 definition 里声明一次，适配器不重复。
+
+客户端通常由 `ThirdPartyClientFactory` 构造：
+
+```java
+ThirdPartyClient client = factory.builder("order-platform")
+        .baseUrl("https://api.example.com")
+        .successWhen(response -> "0".equals(response.json().path("code").asText()))
+        .responseDecoder((view, shape, codec) ->
+                codec.fromJson(view.json().path("data").toJson(), OrderView.class))
+        .build();
+
+OrderAdapter adapter = new OrderAdapter(client, "/orders");
+```
+
+业务代码只依赖 `OrderAdapter`；需要原始报文时用 `queryOrderWithSnapshot`，异常里也能通过 `getSnapshot()` 取到。
