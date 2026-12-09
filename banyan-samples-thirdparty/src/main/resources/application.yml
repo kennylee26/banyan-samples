@@ -1,0 +1,85 @@
+server:
+  port: ${SERVER_PORT:18780}
+
+# 假第三方服务端：只提供可控端点（见 fake/FakeThirdPartyController）。
+# 客户端样例在测试里用 SpringApplicationBuilder 随机端口拉起它，不依赖这个端口。
+spring:
+  main:
+    banner-mode: off
+
+# banyan-thirdparty-spring 配置。
+# 完整默认值与注释见 banyan-thirdparty-spring 模块的 banyan-thirdparty-spring.yml。
+# 本样例的行为与框架默认值一致；需要不同值的用例在测试里用 ApplicationContextRunner 或
+# builder 的方法覆盖，不改本文件。
+#
+# 本前缀只承载跨第三方的默认值。每家的基础地址、密钥、令牌来源、签名、成功判定、
+# 错误分类、响应解包由使用方在代码中声明（见各测试类的 clientBuilder / successByCodeBuilder）。
+banyan:
+  thirdparty:
+    enabled: true                          # 总开关，默认 true；false 时不注册本模块任何 bean
+
+    # —— 超时 ——
+    connect-timeout: 3s                    # 默认连接超时，默认 3s；默认 JDK 传输按实例生效
+    read-timeout: 20s                      # 默认读取超时，默认 20s；按请求生效
+
+    # —— 重试 ——
+    retry:
+      max-attempts: 1                      # 默认重试次数（含首次），默认 1 即不重试
+      initial-backoff: 1s                  # 默认初始退避，默认 1s
+      backoff-multiplier: 1.0              # 默认退避倍数，默认 1.0（固定退避）
+      max-backoff: 30s                     # 默认最大退避，默认 30s
+      max-auth-retries: 1                  # 默认令牌失效重试上限，默认 1，与 max-attempts 各自独立计数
+      # 默认可重试类别固定为 TRANSPORT + TIMEOUT；按第三方覆盖用 builder 的 retry(RetrySettings)。
+
+    # —— 应用级降级 ——
+    fallback:
+      enabled: false                       # 应用级降级总开关，默认 false；关闭时不影响客户端级与接口级
+      on:                                  # 应用级可降级的失败类别，默认服务器类 5 项
+        - TRANSPORT                        #   连接失败
+        - TIMEOUT                          #   读取超时
+        - HTTP_STATUS                      #   HTTP 状态码异常
+        - UNPARSEABLE                      #   响应无法解析
+        - ASSEMBLY                         #   请求组装或签名阶段失败
+      # 业务类失败（BUSINESS / RATE_LIMITED / AUTH / CUSTOM）默认不降级。
+      # 应用级降级值由使用方注册 ThirdPartyFallback 类型的 bean 提供；本样例不注册，
+      # 因此开关保持关闭——降级在测试里用 builder 的 fallback(...) 按客户端级与接口级验证。
+
+    # —— 日志 ——
+    logging:
+      enabled: true                        # 是否输出交换日志，默认 true
+      summary-level: INFO                  # 摘要层级别，默认 INFO
+      header-level: DEBUG                  # 请求头层级别，默认 DEBUG
+      body-level: DEBUG                    # 报文层级别，默认 DEBUG；调到 INFO 即报文常开
+      max-body-length: 2048                # 日志报文打印上限（字符数），默认 2048
+      mask-sensitive: true                 # 是否对请求头脱敏，默认 true
+      masked-headers:                      # 脱敏请求头名单，默认含标准凭据头与第三方常见凭据头
+        - Authorization
+        - Cookie
+        - Set-Cookie
+        - token
+        - apiKey
+        - api-key
+        - privateKey
+        - private-key
+        - client_id
+        - clientId
+        - client_secret
+        - clientSecret
+        - sign
+        - signature
+        - accessToken
+        - access-token
+        - refreshToken
+      ignored-headers: []                  # 完全不打印的请求头，默认空
+      # 地址查询参数与 JSON 报文字段的脱敏名单不在本前缀下，由 core 的 ExchangeLogOptions 提供
+      # （maskUrl / maskedQueryParams / maskBody / maskedBodyFields / withoutMasking），
+      # 通过 builder 的 logging(ExchangeLogOptions) 按第三方配置。
+
+    # —— 快照 ——
+    snapshot:
+      body-limit: 64KB                     # 快照里保存的请求/响应体上限，默认 64KB，与日志截断独立
+
+    # 合法值约束（违反时应用启动失败，不静默降级）：
+    #   超时与退避不得为负；retry.max-attempts >= 1；retry.max-auth-retries >= 0
+    #   retry.backoff-multiplier >= 1.0；logging.max-body-length >= 1；snapshot.body-limit >= 1B
+    #   fallback.on 与 logging.*-level 必须是合法枚举值
