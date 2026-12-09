@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
+import java.time.Duration;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -89,6 +90,22 @@ class LogisticsAdapterTest extends AbstractEndToEndTest {
             // then
             assertThat(receipt).containsEntry("deleted", true);
         });
+    }
+
+    /** 接口级读取超时：慢接口按本次指定的超时失败，翻译成结果未知。 */
+    @Test
+    void interfaceTimeoutOverridesClientReadTimeout() {
+        runner("/fake/logistics/shipment")
+                .withPropertyValues("logistics.platform.paths.query=/fake/logistics/slow")
+                .run(context -> {
+                    // given
+                    LogisticsAdapter adapter = context.getBean(LogisticsAdapter.class);
+
+                    // when
+                    assertThatThrownBy(() -> adapter.queryShipmentWithTimeout("S1", Duration.ofMillis(100)))
+                            .isInstanceOf(AdapterCallException.class)
+                            .satisfies(e -> assertThat(((AdapterCallException) e).isResultUnknown()).isTrue());
+                });
     }
 
     /** 业务失败：success=false 翻译成业务异常，第三方码保留。 */

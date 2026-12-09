@@ -249,6 +249,7 @@ public OrderView createOrder(CreateOrderReq request) {
 |---|---|
 | `createShipment(ShipmentCreateForm)` | POST 表单（`application/x-www-form-urlencoded`） |
 | `queryShipment(String)` | GET + 查询参数 |
+| `queryShipmentWithTimeout(String, Duration)` | GET + 查询参数，接口级读取超时（连接超时只能客户端级） |
 | `deleteShipment(String)` | DELETE + 查询参数 |
 
 表单接口的适配器写法：入参对象自己转成有序键值对。

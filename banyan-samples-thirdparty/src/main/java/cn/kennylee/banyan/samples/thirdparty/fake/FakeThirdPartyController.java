@@ -290,6 +290,21 @@ public class FakeThirdPartyController {
     }
 
     /**
+     * 物流慢接口：延迟后返回，供适配器验证接口级读取超时。
+     *
+     * @param delayMillis 延迟毫秒数
+     * @return 成功响应
+     * @throws InterruptedException 延迟被中断
+     */
+    @GetMapping("/logistics/slow")
+    public Map<String, Object> logisticsSlow(@RequestParam(defaultValue = "500") long delayMillis)
+            throws InterruptedException {
+        Thread.sleep(delayMillis);
+        return Map.of("success", true,
+                "data", Map.of("shipmentNo", "S-SLOW", "status", "IN_TRANSIT"));
+    }
+
+    /**
      * 物流业务失败：HTTP 200 但 success=false。
      *
      * @return 业务失败响应

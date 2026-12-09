@@ -9,6 +9,7 @@ import cn.kennylee.banyan.thirdparty.client.ThirdPartyClient;
 import cn.kennylee.banyan.thirdparty.exchange.HttpRequestSpec;
 import cn.kennylee.banyan.thirdparty.json.TypeReference;
 
+import java.time.Duration;
 import java.util.Map;
 
 /**
@@ -79,6 +80,24 @@ public class LogisticsAdapter {
         return AdapterCall.translate(() -> client.execute(
                 HttpRequestSpec.get(properties.getPaths().getQuery())
                         .query("shipmentNo", shipmentNo),
+                ShipmentView.class)).getData();
+    }
+
+    /**
+     * 查询运单，接口级覆盖读取超时。
+     *
+     * <p>连接超时只能在客户端实例上设；读取超时可以按接口单独指定。</p>
+     *
+     * @param shipmentNo  运单号
+     * @param readTimeout 本次调用的读取超时
+     * @return 运单视图
+     * @throws AdapterCallException 业务失败或结果未知
+     */
+    public ShipmentView queryShipmentWithTimeout(String shipmentNo, Duration readTimeout) {
+        return AdapterCall.translate(() -> client.execute(
+                HttpRequestSpec.get(properties.getPaths().getQuery())
+                        .query("shipmentNo", shipmentNo)
+                        .timeout(readTimeout),
                 ShipmentView.class)).getData();
     }
 
