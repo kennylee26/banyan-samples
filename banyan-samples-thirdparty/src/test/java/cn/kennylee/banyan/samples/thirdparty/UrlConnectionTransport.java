@@ -1,7 +1,7 @@
 package cn.kennylee.banyan.samples.thirdparty;
 
 import cn.kennylee.banyan.samples.thirdparty.support.AbstractEndToEndTest;
-import cn.kennylee.banyan.thirdparty.transport.ExchangeTransport;
+import cn.kennylee.banyan.thirdparty.transport.ExchangeHttpClient;
 import cn.kennylee.banyan.thirdparty.transport.RawRequest;
 import cn.kennylee.banyan.thirdparty.transport.RawResponse;
 import cn.kennylee.banyan.thirdparty.transport.TransportException;
@@ -31,7 +31,7 @@ import java.util.Map;
  * @author kennylee
  * @since 0.1.0
  */
-public class UrlConnectionTransport implements ExchangeTransport {
+public class UrlConnectionTransport implements ExchangeHttpClient {
 
     /** 收到的待发请求，供测试断言。 */
     private final List<RawRequest> requests = new ArrayList<>();

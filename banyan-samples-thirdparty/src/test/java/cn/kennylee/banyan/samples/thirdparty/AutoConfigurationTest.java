@@ -10,8 +10,8 @@ import cn.kennylee.banyan.thirdparty.json.ThirdPartyJsonCodec;
 import cn.kennylee.banyan.thirdparty.log.ExchangeLogger;
 import cn.kennylee.banyan.thirdparty.retry.RetryOperation;
 import cn.kennylee.banyan.thirdparty.retry.RetryStrategy;
-import cn.kennylee.banyan.thirdparty.transport.ExchangeTransport;
-import cn.kennylee.banyan.thirdparty.transport.JdkHttpClientTransport;
+import cn.kennylee.banyan.thirdparty.transport.ExchangeHttpClient;
+import cn.kennylee.banyan.thirdparty.transport.JdkExchangeHttpClient;
 import cn.kennylee.banyan.thirdparty.transport.RawResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
@@ -45,7 +45,7 @@ class AutoConfigurationTest {
         runner.run(context -> {
             // then
             assertThat(context).hasNotFailed();
-            assertThat(context).hasSingleBean(ExchangeTransport.class);
+            assertThat(context).hasSingleBean(ExchangeHttpClient.class);
             assertThat(context).hasSingleBean(RetryStrategy.class);
             assertThat(context).hasSingleBean(ThirdPartyJsonCodec.class);
             assertThat(context).hasSingleBean(ExchangeLogger.class);
@@ -59,8 +59,8 @@ class AutoConfigurationTest {
         // when
         runner.run(context -> {
             // then
-            assertThat(context.getBean(ExchangeTransport.class))
-                    .isInstanceOf(JdkHttpClientTransport.class);
+            assertThat(context.getBean(ExchangeHttpClient.class))
+                    .isInstanceOf(JdkExchangeHttpClient.class);
             assertThat(context.getBean(ExchangeLogger.class))
                     .isInstanceOf(cn.kennylee.banyan.thirdparty.log.Slf4jExchangeLogger.class);
         });
@@ -74,7 +74,7 @@ class AutoConfigurationTest {
                 .run(context -> {
                     // then
                     assertThat(context).hasNotFailed();
-                    assertThat(context).doesNotHaveBean(ExchangeTransport.class);
+                    assertThat(context).doesNotHaveBean(ExchangeHttpClient.class);
                     assertThat(context).doesNotHaveBean(RetryStrategy.class);
                     assertThat(context).doesNotHaveBean(ThirdPartyJsonCodec.class);
                     assertThat(context).doesNotHaveBean(ExchangeLogger.class);
@@ -88,8 +88,8 @@ class AutoConfigurationTest {
         // when
         runner.withUserConfiguration(CustomTransportConfig.class).run(context -> {
             // then
-            assertThat(context).hasSingleBean(ExchangeTransport.class);
-            assertThat(context.getBean(ExchangeTransport.class))
+            assertThat(context).hasSingleBean(ExchangeHttpClient.class);
+            assertThat(context.getBean(ExchangeHttpClient.class))
                     .isSameAs(CustomTransportConfig.TRANSPORT);
         });
     }
@@ -237,7 +237,7 @@ class AutoConfigurationTest {
     static class CustomTransportConfig {
 
         /** 自定义传输实例。 */
-        static final ExchangeTransport TRANSPORT = request -> RawResponse.builder()
+        static final ExchangeHttpClient TRANSPORT = request -> RawResponse.builder()
                 .status(200)
                 .body("{}".getBytes(StandardCharsets.UTF_8))
                 .build();
@@ -248,7 +248,7 @@ class AutoConfigurationTest {
          * @return 自定义传输
          */
         @Bean
-        ExchangeTransport customTransport() {
+        ExchangeHttpClient customTransport() {
             return TRANSPORT;
         }
     }
@@ -334,7 +334,7 @@ class AutoConfigurationTest {
          * @return 传输实现
          */
         @Bean
-        ExchangeTransport inspectingTransport() {
+        ExchangeHttpClient inspectingTransport() {
             return request -> RawResponse.builder()
                     .status(200)
                     .body("{}".getBytes(StandardCharsets.UTF_8))

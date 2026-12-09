@@ -152,6 +152,40 @@ class TokenRefreshRetryTest extends AbstractEndToEndTest {
         assertThat(result.getData().path("headers").path("token").isMissing()).isTrue();
     }
 
+    /** 接口级关闭普通重试，令牌失效重试仍按客户端设置生效。 */
+    @Test
+    void interfaceDisablesNormalRetryButKeepsAuthRetry() {
+        // given
+        AtomicInteger tokenFetches = new AtomicInteger();
+        ThirdPartyClient client = dataNodeBuilder("fake")
+                .tokenSupplier(() -> tokenFetches.getAndIncrement() == 0
+                        ? "stale-token"
+                        : fetchToken(), () -> {
+                })
+                .authApplier((request, token) -> request.header("token", token))
+                .errorClassifier(response -> {
+                    String code = response.json().path("code").asText();
+                    if ("400001".equals(code)) {
+                        return Failure.of(FailureCategory.AUTH, code, "令牌失效");
+                    }
+                    return "0".equals(code) ? null
+                            : Failure.of(FailureCategory.BUSINESS, code, "失败");
+                })
+                // 客户端级允许普通重试 3 次、令牌失效重试 1 次
+                .retry(RetrySettings.defaults().maxAttempts(3).maxAuthRetries(1))
+                .build();
+
+        // when
+        // 该接口把普通预算压到 1：普通失败不再重试，令牌失效重试仍可执行
+        ExchangeResult<JsonNode> result = client.execute(
+                HttpRequestSpec.get("/fake/protected").maxAttempts(1), JsonNode.class);
+
+        // then
+        assertThat(result.getSnapshot().getAttempts()).isEqualTo(2);
+        assertThat(result.getSnapshot().getAuthRetries()).isEqualTo(1);
+        assertThat(result.getData().path("orderNo").asText()).isEqualTo("PROTECTED");
+    }
+
     /** 令牌失效预算与普通预算各自独立：令牌失效不消耗普通预算。 */
     @Test
     void authRetryDoesNotConsumeNormalBudget() {

@@ -7,7 +7,7 @@ import cn.kennylee.banyan.thirdparty.exchange.HttpRequestSpec;
 import cn.kennylee.banyan.thirdparty.failure.FailureCategory;
 import cn.kennylee.banyan.thirdparty.failure.ThirdPartyException;
 import cn.kennylee.banyan.thirdparty.json.JsonNode;
-import cn.kennylee.banyan.thirdparty.transport.JdkHttpClientTransport;
+import cn.kennylee.banyan.thirdparty.transport.JdkExchangeHttpClient;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -102,8 +102,8 @@ class TimeoutTest extends AbstractEndToEndTest {
     @Test
     void connectTimeoutAppliesPerInstance() {
         // given
-        JdkHttpClientTransport transport =
-                JdkHttpClientTransport.withConnectTimeout(Duration.ofSeconds(7));
+        JdkExchangeHttpClient transport =
+                JdkExchangeHttpClient.withConnectTimeout(Duration.ofSeconds(7));
 
         ThirdPartyClient client = successByCodeBuilder("fake")
                 .transport(transport)

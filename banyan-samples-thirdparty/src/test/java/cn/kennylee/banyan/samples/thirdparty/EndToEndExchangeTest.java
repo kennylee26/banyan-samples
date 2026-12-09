@@ -375,7 +375,7 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
     void logCoordinateEntersSnapshot() {
         // given
         ThirdPartyClient client = dataNodeBuilder("fake")
-                .logCoordinate("[WYM-3-FAKE-00101]")
+                .logCoordinate("[DEMO-FAKE-001]")
                 .build();
 
         // when
@@ -383,7 +383,7 @@ class EndToEndExchangeTest extends AbstractEndToEndTest {
                 HttpRequestSpec.get("/fake/orders"), JsonNode.class);
 
         // then
-        assertThat(result.getSnapshot().getLogCoordinate()).isEqualTo("[WYM-3-FAKE-00101]");
+        assertThat(result.getSnapshot().getLogCoordinate()).isEqualTo("[DEMO-FAKE-001]");
     }
 
     /** 单次调用覆盖日志坐标。 */
