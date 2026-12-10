@@ -7,9 +7,12 @@ import cn.kennylee.banyan.thirdparty.exchange.HttpRequestSpec;
 import cn.kennylee.banyan.thirdparty.failure.Failure;
 import cn.kennylee.banyan.thirdparty.failure.FailureCategory;
 import cn.kennylee.banyan.thirdparty.failure.ThirdPartyException;
+import cn.kennylee.banyan.thirdparty.failure.ThirdPartyTimeoutException;
 import cn.kennylee.banyan.thirdparty.json.JsonNode;
 import cn.kennylee.banyan.thirdparty.retry.RetrySettings;
+import cn.kennylee.banyan.thirdparty.transport.ExchangeHttpClient;
 import cn.kennylee.banyan.thirdparty.transport.RawRequest;
+import cn.kennylee.banyan.thirdparty.transport.TransportException;
 import cn.kennylee.banyan.thirdparty.transport.TransportFailure;
 import org.junit.jupiter.api.Test;
 
@@ -300,6 +303,26 @@ class CustomTransportTest extends AbstractEndToEndTest {
                 .isInstanceOf(ThirdPartyException.class)
                 .satisfies(e -> assertThat(((ThirdPartyException) e).getFailure().getCategory())
                         .isEqualTo(FailureCategory.TIMEOUT));
+    }
+
+    /** 自定义传输用显式工厂标注超时：原始异常类型不在自动识别列表里也归为 TIMEOUT。 */
+    @Test
+    void customTransportCanDeclareTimeoutExplicitly() {
+        // given
+        ExchangeHttpClient transport = request -> {
+            throw TransportException.timeout(new java.io.IOException("vendored client timeout"));
+        };
+        ThirdPartyClient client = successByCodeBuilder("fake")
+                .transport(transport)
+                .build();
+
+        // when
+        assertThatThrownBy(() -> client.execute(HttpRequestSpec.get("/fake/orders"), JsonNode.class))
+                .isInstanceOf(ThirdPartyTimeoutException.class)
+                .satisfies(e -> {
+                    ThirdPartyException exception = (ThirdPartyException) e;
+                    assertThat(exception.getFailure().getCategory()).isEqualTo(FailureCategory.TIMEOUT);
+                });
     }
 
     /** 传输异常保留原始异常。 */

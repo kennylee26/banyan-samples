@@ -6,6 +6,7 @@ import cn.kennylee.banyan.thirdparty.exchange.ExchangeResult;
 import cn.kennylee.banyan.thirdparty.exchange.HttpRequestSpec;
 import cn.kennylee.banyan.thirdparty.failure.FailureCategory;
 import cn.kennylee.banyan.thirdparty.failure.ThirdPartyException;
+import cn.kennylee.banyan.thirdparty.failure.ThirdPartyTimeoutException;
 import cn.kennylee.banyan.thirdparty.json.JsonNode;
 import cn.kennylee.banyan.thirdparty.transport.JdkExchangeHttpClient;
 import org.junit.jupiter.api.Test;
@@ -23,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 class TimeoutTest extends AbstractEndToEndTest {
 
-    /** 读取超时按请求生效：慢响应触发 TIMEOUT。 */
+    /** 读取超时按请求生效：慢响应抛 ThirdPartyTimeoutException，归类 TIMEOUT。 */
     @Test
     void readTimeoutAppliesPerRequest() {
         // given
@@ -36,6 +37,7 @@ class TimeoutTest extends AbstractEndToEndTest {
                         HttpRequestSpec.get("/fake/slow").query("delayMillis", 800)
                                 .timeout(Duration.ofMillis(150)), JsonNode.class))
                 .isInstanceOf(ThirdPartyException.class)
+                .isInstanceOf(ThirdPartyTimeoutException.class)
                 .satisfies(e -> {
                     ThirdPartyException exception = (ThirdPartyException) e;
                     assertThat(exception.getFailure().getCategory())
