@@ -26,6 +26,7 @@
 | 自定义编解码 | `kafka-producer`、`payload-types` |
 | 消费上下文（messageId / retryTimes 等） | `kafka-consumer`、`rocketmq-consumer` |
 | `boolean` 控制重试 | `kafka-consumer`、`rocketmq-consumer` |
+| Kafka 死信（失败重试后投 `<topic>-dlt`，死信不可用则跳过） | `kafka-consumer` |
 | 注解属性用 Spring 占位符 | `rocketmq-consumer` |
 | 同一应用多后端 | `multi-backend` |
 | payload 类型矩阵 | `payload-types` |
