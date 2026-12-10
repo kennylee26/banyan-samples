@@ -7,7 +7,7 @@
 - **完整链路**：客户端用真实的默认传输打测试进程内启动的 HTTP 服务端，不是内存替身；覆盖真实 socket、header、报文与编码。
 - **每个第三方一个 definition**：用构建器声明差异（鉴权、签名、成功判定、错误分类、响应解包、JSON 约定），不继承任何基类。
 - **交换快照**：成功结果与失败异常都能拿到原始请求与响应报文、header、耗时、每次尝试记录；异常消息与文本输出不含报文。
-- **失败两类**：服务器类（连接失败、读取超时、HTTP 状态码异常、响应无法解析、组装或签名失败）与业务类（业务失败、限流、鉴权失效、自定义），第三方原始码与消息原样保留。
+- **失败两类**：服务器类（连接失败、读取超时、HTTP 状态码异常、响应无法解析、组装或签名失败）与业务类（业务失败、限流、鉴权失效、自定义），第三方原始码与消息原样保留。读取超时抛独立的 `ThirdPartyTimeoutException`（服务器异常子类），可单独捕获。
 - **重试与令牌失效**：普通预算与令牌失效预算各自独立计数；令牌失效后失效旧令牌、重试拿到新令牌成功。
 - **降级三层**：接口级 > 客户端级 > 应用级，高优先级整体覆盖不叠加；默认只对服务器类失败降级。
 - **日志三层**：摘要、请求头、报文各自可配级别；脱敏覆盖请求头、地址查询参数、JSON 报文字段（含转义形式），每项都有开关。
@@ -92,10 +92,10 @@ SERVER_PORT=18780 mvn -pl banyan-samples-thirdparty spring-boot:run
 | `JsonConventionsTest` | 两家第三方命名风格不同互不影响；同一实体混用驼峰与下划线；入参为 bean / Map / List；Map 的键不被转换；null 处理；键排序；日期时间格式；长整数按字符串；内容类型覆盖；响应按约定反序列化 |
 | `TokenRefreshRetryTest` | 令牌失效后失效旧令牌、重试拿到新令牌成功；令牌端点自身失败不递归；关闭令牌失效重试；令牌请求不注入令牌；令牌失效不消耗普通预算 |
 | `FailureClassificationTest` | HTTP 500 → 服务器异常；业务码失败 → 业务异常；连接失败 → 传输类且状态码 0；响应无法解析；组装或签名失败；异常携带完整快照；异常消息与 `toString()` 不含报文与 header；快照 `toString()` 不含报文；原始头只在快照里 |
-| `TimeoutTest` | 读取超时按请求生效；客户端级读取超时；单次覆盖优先；连接超时按实例生效；默认传输忽略请求上的连接超时；连接失败归类为 TRANSPORT；超时可重试 |
+| `TimeoutTest` | 读取超时按请求生效并抛 `ThirdPartyTimeoutException`；客户端级读取超时；单次覆盖优先；连接超时按实例生效；默认传输忽略请求上的连接超时；连接失败归类为 TRANSPORT；超时可重试 |
 | `FallbackTest` | 接口级覆盖客户端级且不叠加；客户端级覆盖应用级；只配应用级；应用级开关默认关闭；显式禁用不回落到客户端级；业务失败默认不降级；显式允许后生效；降级值类型不符抛异常；降级自身失败不吞原始失败；降级返回 null 继续抛原始失败；降级只在重试用尽后执行；成功路径不受影响 |
 | `LoggingTest` | 三层级别各自可配；整体关闭无输出；业务失败 WARN；服务器失败 ERROR；传输失败 ERROR；降级生效 WARN；降级失败 ERROR；二进制只打字节数；同一调用的日志共用调用标识；两次调用标识不同；日志坐标优先级；每次尝试都有请求头与报文；摘要只输出一行；敏感头 / 查询参数 / 报文字段脱敏；关闭脱敏后打印原值；报文截断；快照保留原始值 |
-| `CustomTransportTest` | 自定义传输（`HttpURLConnection` 手写）跑通全部端点；收到正确的待发请求；计时仍由流程给出；业务失败 / HTTP 500 / 二进制 / 表单 / 文本；鉴权与签名仍由流程注入；重试、降级、日志仍由流程提供；失败归类正确；不引入第三方 HTTP 客户端库 |
+| `CustomTransportTest` | 自定义传输（`HttpURLConnection` 手写）跑通全部端点；收到正确的待发请求；计时仍由流程给出；业务失败 / HTTP 500 / 二进制 / 表单 / 文本；鉴权与签名仍由流程注入；重试、降级、日志仍由流程提供；失败归类正确；用 `TransportException.timeout(cause)` 显式标注超时；不引入第三方 HTTP 客户端库 |
 | `CustomRetryStrategyTest` | 自定义重试策略（lambda 手写）跑通成功、重试、令牌失效；不重试业务失败；快照记录每次尝试；降级与日志仍由流程提供；流程侧硬上限对失控策略生效；策略拿到的重试设置与硬上限正确；判定要求失效令牌；不引入第三方重试库 |
 | `AutoConfigurationTest` | 正常加载五个默认 bean；总开关关闭时不注册任何 bean；自定义传输 / 重试策略 / JSON 编解码 / 日志输出 bean 覆盖默认；缺 Jackson 时跳过装配且应用正常启动；配置非法时启动失败；客户端未设超时取配置默认值；客户端设置覆盖默认值；工厂构造的客户端用默认编解码 |
 | `OrderAdapterTest` | 配置类装配适配器；POST JSON 查询与创建、GET 列表、取消；成功也能取快照；业务失败翻译成 `OrderBizException`；服务器失败与连接失败翻译成 `OrderResultUnknownException` |
@@ -399,7 +399,7 @@ return factory.builder("order-platform")
 
 ### 例子
 
-[`UrlConnectionTransport`](src/test/java/cn/kennylee/banyan/samples/thirdparty/UrlConnectionTransport.java) 用 JDK 自带的 `HttpURLConnection` 手写了一份传输，不引入任何第三方 HTTP 客户端库；[`CustomTransportTest`](src/test/java/cn/kennylee/banyan/samples/thirdparty/CustomTransportTest.java) 用它跑通全部端点，并断言鉴权、签名、重试、降级、日志、失败归类仍由流程提供。
+[`UrlConnectionTransport`](src/test/java/cn/kennylee/banyan/samples/thirdparty/UrlConnectionTransport.java) 用 JDK 自带的 `HttpURLConnection` 手写了一份传输，不引入任何第三方 HTTP 客户端库；[`CustomTransportTest`](src/test/java/cn/kennylee/banyan/samples/thirdparty/CustomTransportTest.java) 用它跑通全部端点，并断言鉴权、签名、重试、降级、日志、失败归类仍由流程提供。底层客户端抛的超时异常不在自动识别列表里时，用 `TransportException.timeout(cause)` 显式标注为读取超时。
 
 ## 十、不鉴权、额外请求头与防重签名
 
