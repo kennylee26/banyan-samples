@@ -15,6 +15,7 @@
 | [`banyan-samples-excel/`](banyan-samples-excel/README.md) | `banyan-excel` 示例：分页批次导出、模板、自动分 sheet、CSV、按列号无表头导出与 `skipRows` |
 | [`banyan-samples-excel-parser/`](banyan-samples-excel-parser/README.md) | `banyan-excel-parser` 示例：上传流式解析、批量存库、表头别名、最大行数、无序还原与按列号无表头解析 |
 | [`banyan-samples-remote/`](banyan-samples-remote/README.md) | `banyan-remote-feign` 示例：客户端自动注册、服务端 controller 自动生成、校验与服务名两种模式 |
+| [`banyan-samples-thirdparty/`](banyan-samples-thirdparty/README.md) | `banyan-thirdparty-spring` 示例：假第三方服务端与客户端，覆盖完整 HTTP 防腐链路、交换快照、失败两类、重试与三层降级 |
 | [`banyan-samples-config-encryption/`](banyan-samples-config-encryption/README.md) | `banyan-spring-config-encryption` 示例：本地配置、导入配置源与真实 Nacos 里的密文解密、换密钥、严格模式与密文生成器 |
 
 ## 约定

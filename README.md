@@ -15,6 +15,7 @@ Runnable examples and integration tests for [banyan](https://github.com/kennylee
 | [`banyan-samples-excel/`](banyan-samples-excel/README.md) | `banyan-excel` in action: paginated batch export, templates, automatic sheet splitting, CSV, headerless column-letter export and `skipRows` |
 | [`banyan-samples-excel-parser/`](banyan-samples-excel-parser/README.md) | `banyan-excel-parser` in action: upload streaming parse, batch persistence, header aliases, max rows, unordered restore and headerless column-letter parse |
 | [`banyan-samples-remote/`](banyan-samples-remote/README.md) | `banyan-remote-feign` in action: automatic client registration, generated server controllers, validation and two naming modes |
+| [`banyan-samples-thirdparty/`](banyan-samples-thirdparty/README.md) | `banyan-thirdparty-spring` in action: a fake third-party server plus clients, covering the full HTTP anti-corruption chain, exchange snapshots, two failure kinds, retry and three-layer fallback |
 | [`banyan-samples-config-encryption/`](banyan-samples-config-encryption/README.md) | `banyan-spring-config-encryption` in action: ciphertext in local config, imported sources and real Nacos, key rotation, strict mode and the cipher tool |
 
 ## Conventions
