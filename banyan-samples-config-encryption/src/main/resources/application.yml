@@ -1,0 +1,35 @@
+server:
+  port: ${SERVER_PORT:0}
+
+# banyan-spring-config-encryption 配置。
+# 完整默认值与注释见 banyan-spring-config-encryption 模块的同名 yml。
+banyan:
+  spring:
+    config-encryption:
+      enabled: true                     # 总开关，默认 true
+      prefix: "BE("                     # 密文前缀，默认 BE(；后缀固定为 )
+      password-property: banyan.encrypt.password
+                                         # 当前密钥的系统属性名，优先级最高
+      password-env: BANYAN_ENCRYPT_PASSWORD
+                                         # 当前密钥的环境变量名，优先级次之
+      # password-file:                  # 当前密钥的密钥文件路径，默认不启用
+      previous-password-envs: []        # 旧密钥的环境变量名列表，默认空
+      strict: false                     # 严格模式，默认关闭
+      sensitive-keys:                   # 严格模式的敏感键规则，整体替换内置规则
+        - password
+        - secret
+        - token
+        - credential
+        - private-key
+        - access-key
+        - secret-key
+        - api-key
+
+spring:
+  config:
+    import: classpath:imported.properties
+
+sample:
+  local:
+    secret: BE(aes-gcm:HEod+Uyav5QAk9WqMJPIRv7iw915lHVEvxDgLN/cwhLNQTppQcoIUcjPgtjgxvQ91pCu4TANxQGX6TVwHvE=)
+    plain: plain-value

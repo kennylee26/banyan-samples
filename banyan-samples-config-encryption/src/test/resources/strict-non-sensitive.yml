@@ -1,0 +1,3 @@
+app:
+  password-policy:
+    min-length: 12

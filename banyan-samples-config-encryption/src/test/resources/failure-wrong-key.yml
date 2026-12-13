@@ -1,0 +1,3 @@
+sample:
+  local:
+    secret: BE(aes-gcm:ybQZf77DvcO4LBigHZS94StYp+zMg24VdkJU5o1LLKjlylIBsPwXFIo2oO5sZ0Je27HEjTANy1TDJRyLmPXwxQ==)

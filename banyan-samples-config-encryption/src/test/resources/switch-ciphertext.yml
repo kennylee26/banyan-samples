@@ -1,0 +1,4 @@
+sample:
+  local:
+    secret: BE(aes-gcm:HEod+Uyav5QAk9WqMJPIRv7iw915lHVEvxDgLN/cwhLNQTppQcoIUcjPgtjgxvQ91pCu4TANxQGX6TVwHvE=)
+    plain: plain-value
