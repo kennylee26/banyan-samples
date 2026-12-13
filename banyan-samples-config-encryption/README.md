@@ -44,7 +44,7 @@ BANYAN_ENCRYPT_PASSWORD='<密钥>' java -cp <banyan-commons.jar>:<banyan-spring-
 | 配置项 | 样例值 | 默认值 / 说明 |
 |---|---|---|
 | `banyan.spring.config-encryption.enabled` | `true` | 总开关，默认 `true`；关闭时不包装任何配置源 |
-| `banyan.spring.config-encryption.prefix` | `BE(` | 密文前缀，默认 `BE(`；后缀固定为 `)` |
+| `banyan.spring.config-encryption.prefix` | `BE` | 密文前缀，默认 `BE`；只写标识本身、不带括号，括号由实现补全 |
 | `banyan.spring.config-encryption.password-property` | `banyan.encrypt.password` | 当前密钥的系统属性名，优先级最高 |
 | `banyan.spring.config-encryption.password-env` | `BANYAN_ENCRYPT_PASSWORD` | 当前密钥的环境变量名，优先级次之 |
 | `banyan.spring.config-encryption.password-file` | （未启用） | 当前密钥的密钥文件路径，优先级最低 |

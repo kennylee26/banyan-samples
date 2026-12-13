@@ -85,7 +85,7 @@ class EnabledSwitchTest {
     void customPrefixIsHonoured() {
         // given
         System.setProperty(PASSWORD_PROPERTY, SampleKeys.CURRENT);
-        SpringApplication application = application("switch-ciphertext", PREFIX + "=SEC(");
+        SpringApplication application = application("switch-ciphertext", PREFIX + "=SEC");
 
         // when
         try (ConfigurableApplicationContext context = application.run()) {
@@ -100,7 +100,7 @@ class EnabledSwitchTest {
     @Test
     void customPrefixDoesNotRequireKey() {
         // given
-        SpringApplication application = application("switch-ciphertext", PREFIX + "=SEC(");
+        SpringApplication application = application("switch-ciphertext", PREFIX + "=SEC");
 
         // when
         try (ConfigurableApplicationContext context = application.run()) {

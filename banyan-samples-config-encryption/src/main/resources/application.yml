@@ -7,7 +7,7 @@ banyan:
   spring:
     config-encryption:
       enabled: true                     # 总开关，默认 true
-      prefix: "BE("                     # 密文前缀，默认 BE(；后缀固定为 )
+      prefix: BE                       # 密文前缀，默认 BE；只写标识本身、不带括号，括号由实现补全
       password-property: banyan.encrypt.password
                                          # 当前密钥的系统属性名，优先级最高
       password-env: BANYAN_ENCRYPT_PASSWORD
