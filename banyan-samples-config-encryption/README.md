@@ -67,6 +67,7 @@ BANYAN_ENCRYPT_PASSWORD='<密钥>' java -cp <banyan-commons.jar>:<banyan-spring-
 | `KeyRotationTest` | 旧密钥解旧密文、新密钥解新密文、移除旧密钥后旧密文失败、列表只存名字、缺旧密钥被忽略 | 否 |
 | `StrictModeTest` | 开启后缺密钥失败、敏感键明文告警、已加密不告警、非敏感键不告警、默认关闭、告警不打印明文值 | 否 |
 | `EnabledSwitchTest` | 关闭后密文原样交给应用、关闭时不需要密钥、默认开启、自定义前缀 | 否 |
+| `ReactiveStartupTest` | 模拟 gateway：MVC 与 WebFlux 共存时 `spring.main.web-application-type=reactive` 生效启动响应式容器；该属性写成密文也先解密再绑定；密文配置照常解密 | 否 |
 | `CipherToolTest` | 真实子进程：标准输入读明文、拒绝命令行密钥与明文、`genkey` 输出随机密钥、缺密钥失败、输出不含密钥 | 否 |
 | `NacosRemoteConfigTest` | 真实 Nacos：远程密文解密、远程明文透传、解不开的密文导致启动失败 | **是** |
 

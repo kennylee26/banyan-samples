@@ -57,6 +57,13 @@
             <version>${spring-cloud-alibaba.version}</version>
         </dependency>
 
+        <!-- Reactive 启动测试用：与 servlet 的 starter-web 在同一 classpath 上模拟 gateway 场景 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webflux</artifactId>
+            <scope>test</scope>
+        </dependency>
+
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
